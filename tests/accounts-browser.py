@@ -20,7 +20,7 @@ const manager=s.createUser('manager@saas.test','AccountBrowserPassword123!','Sol
 const member=s.createUser('owner@saas.test','AccountBrowserPassword123!','Residente de prueba');
 const a=s.createAccount(admin,{name:'Administradora Alfa',kind:'management_company'}).id;
 const b=s.createAccount(admin,{name:'Condominio Independiente Beta',kind:'independent'}).id;
-s.changeAccountMember(admin,b,manager,'account_admin');
+s.enrollAccountMember(admin,b,manager,'account_admin');
 for(const [name,account] of [['Alfa Uno',a],['Alfa Dos',a],['Beta Único',b]]){
  const c=s.createCommunity(name,'',account);s.setMembership(admin,c,'admin');
  s.addUnit(admin,c,{code:name==='Beta Único'?'B-101':'A-'+name,kind:'Departamento'});

@@ -68,7 +68,7 @@ test('suscripción solo visible al administrador de su cuenta y no permite autoa
   const {s,account,ask}=await fixture(t);
   const member=s.createUser('member@hosted.test','MemberHostedPassword123!');
   const admin=s.db.prepare('SELECT id FROM users WHERE email=?').get(creds.email).id;
-  s.changeAccountMember(admin,account,member,'member');
+  s.enrollAccountMember(admin,account,member,'member');
   const login=await ask('/api/login','POST',creds,origin);
   const headers={...origin,Cookie:login.headers['set-cookie'][0].split(';')[0],'X-CSRF-Token':login.data.csrfToken};
   assert.equal((await ask(`/api/accounts/${account}/subscription`,'GET',null,headers)).data.subscription.status,'unconfigured');

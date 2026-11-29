@@ -397,10 +397,24 @@ export class Store {
   invalidateInvitations(accountId,userId) {
     this.db.prepare('DELETE FROM invitations WHERE account_id=? AND email=(SELECT email FROM users WHERE id=?) AND consumed_at IS NULL').run(accountId,userId);
   }
+  // Cambia o revoca a un miembro EXISTENTE de la cuenta. No inscribe: el ingreso de una persona exige una
+  // invitación aceptada por ella misma. Un UUID inexistente y el de otro cliente reciben la misma respuesta,
+  // para que no sirva como oráculo de existencia de usuarios ni para vincular cuentas ajenas sin su consentimiento.
   changeAccountMember(actorId,accountId,targetUserId,roleOrNull) {
     this.requireAccountAdmin(actorId,accountId);
     if(roleOrNull!==null&&!['account_admin','member'].includes(roleOrNull))throw new Problem(400,'Rol de cuenta inválido');
+    if(!this.db.prepare('SELECT 1 FROM account_memberships WHERE account_id=? AND user_id=?').get(accountId,targetUserId))throw new Problem(404,'Miembro no disponible');
+    return this.writeAccountMember(actorId,accountId,targetUserId,roleOrNull);
+  }
+  // Uso interno (aprovisionamiento y pruebas). NO se expone por HTTP ni por la web: inscribe sin aceptación
+  // de la persona, de modo que solo puede invocarlo código de confianza que ya verificó el consentimiento.
+  enrollAccountMember(actorId,accountId,targetUserId,role) {
+    this.requireAccountAdmin(actorId,accountId);
+    if(!['account_admin','member'].includes(role))throw new Problem(400,'Rol de cuenta inválido');
     if(!this.db.prepare('SELECT 1 FROM users WHERE id=?').get(targetUserId))throw new Problem(404,'Usuario no disponible');
+    return this.writeAccountMember(actorId,accountId,targetUserId,role);
+  }
+  writeAccountMember(actorId,accountId,targetUserId,roleOrNull) {
     this.atomic(()=>{
       const old=this.db.prepare('SELECT role FROM account_memberships WHERE account_id=? AND user_id=?').get(accountId,targetUserId);
       if(old?.role==='account_admin' && roleOrNull!=='account_admin' && this.db.prepare("SELECT COUNT(*) n FROM account_memberships WHERE account_id=? AND role='account_admin'").get(accountId).n===1)throw new Problem(409,'No se puede revocar el último administrador de cuenta');
