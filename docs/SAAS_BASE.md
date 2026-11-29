@@ -14,6 +14,12 @@ Esta entrega implementa el modelo y su administración **en el entorno de desarr
 
 La sección **Gestión de cuenta** muestra condominios, miembros, asignaciones y auditoría. Permite crear condominios, cambiar permisos de miembros existentes y conceder/quitar acceso operacional. Los propietarios y comités no pueden acceder a esta sección.
 
+**Ingreso a una cuenta.** Una persona entra a una cuenta únicamente aceptando una invitación con su propio correo
+(`identity.acceptInvitation`). `PATCH /api/accounts/:id/members/:userId` solo cambia o revoca a miembros **existentes** y
+responde un 404 genérico si el UUID no pertenece a la cuenta, exista o no en otro cliente. El alta sin invitación
+(`Store.enrollAccountMember`) es de uso interno para aprovisionamiento y pruebas y no está expuesta por HTTP.
+Evidencia: [AISLAMIENTO_CLIENTES.md](AISLAMIENTO_CLIENTES.md).
+
 La revocación de cuenta se aplica incluso a sesiones ya abiertas y corta todos los condominios de esa cuenta. La revocación por condominio solo corta ese alcance. Se conserva el historial y las asignaciones operacionales dormidas: **reincorporar una membresía de cuenta restaura sus asignaciones anteriores**. Revisarlas antes de reincorporar. No se puede revocar ni degradar al último administrador de cuenta.
 
 Los cambios de cuenta/condominio vacían formularios, búsquedas y datos anteriores y descartan respuestas obsoletas. Los permisos reales se comprueban en el servidor; modificar IDs o el selector no autoriza accesos adicionales.

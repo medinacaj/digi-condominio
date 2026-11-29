@@ -1,4 +1,72 @@
-# Actualización local — base SaaS (9 de noviembre de 2026)
+# Estado verificado — 29 de noviembre de 2026
+
+**Repositorio:** [medinacaj/digi-condominio](https://github.com/medinacaj/digi-condominio) (los documentos históricos y varios enlaces usan el nombre anterior `app-web-digi-condominio`; la API de GitHub devuelve hoy `medinacaj/digi-condominio` con la misma numeración de PR e issues).
+Es **público** por decisión del propietario para conservar la demo sintética en GitHub Pages (issues #8, PR #40). Sin despliegue productivo ni datos reales.
+Fuentes de verdad: `main`, PR/issues/CI en GitHub y este archivo. Leer también `AGENTS.md`.
+
+Se distingue siempre **implementado → probado localmente → CI remoto → integrado en `main` → desplegado**.
+
+## 1. Lo que está en `main` (integrado)
+
+`main` = `6d0578c`: v0.7.0 + identidad residencial (#30) + respaldo acotado y atómico (#38) + aclaración de demo pública (#40).
+CI de `main`: run [43688207906](https://github.com/medinacaj/digi-condominio/actions/runs/43688207906) **success** (push).
+Pruebas locales de `main` el 29-11-2026: **44/44** (Node 22.23.5).
+Demo Pages: despliegue [45838923422](https://github.com/medinacaj/digi-condominio/actions/runs/45838923422) **success** el 26-11-2026, desde `demo/github-pages`, datos sintéticos.
+
+## 2. Lo implementado que **no** está en `main` (stack de PR apilados, sin fusionar)
+
+Cada PR tiene como base el anterior; ninguno está fusionado. #24 es borrador y declara «No fusionar como entrega productiva».
+CI = jobs del workflow en el SHA indicado (en #24: windows-local, verify, browser-e2e y container-pilot).
+
+| PR | Contenido | Base | SHA de la cabeza | CI remoto |
+|---|---|---|---|---|
+| [#24](https://github.com/medinacaj/digi-condominio/pull/24) (borrador) | Base SaaS multi-cliente, piloto HTTPS, invitaciones, recuperación, suscripción asistida | `main` | `6e877a3` | 4/4 success ([43163626940](https://github.com/medinacaj/digi-condominio/actions/runs/43163626940)) |
+| [#32](https://github.com/medinacaj/digi-condominio/pull/32) | Bandeja privada por unidad y avisos automáticos | #24 | `e1a16d4` | success ([43171847549](https://github.com/medinacaj/digi-condominio/actions/runs/43171847549)) |
+| [#33](https://github.com/medinacaj/digi-condominio/pull/33) | Directorio privado por unidad | #32 | `d4bbcd3` | success ([43174309477](https://github.com/medinacaj/digi-condominio/actions/runs/43174309477)) |
+| [#34](https://github.com/medinacaj/digi-condominio/pull/34) | Vencimientos y recordatorios internos | #33 | `3236cd9` | success ([43178314079](https://github.com/medinacaj/digi-condominio/actions/runs/43178314079)) |
+| [#35](https://github.com/medinacaj/digi-condominio/pull/35) | Consentimiento de comunicaciones revocable | #34 | `4c7e2a3` | success ([43180012654](https://github.com/medinacaj/digi-condominio/actions/runs/43180012654)) |
+| [#36](https://github.com/medinacaj/digi-condominio/pull/36) | Pagos informados con revisión y reversos | #35 | `803e977` | success ([43182128009](https://github.com/medinacaj/digi-condominio/actions/runs/43182128009)) |
+| [#37](https://github.com/medinacaj/digi-condominio/pull/37) | Imputación auditada de pagos a cuotas | #36 | `69fbdf0` | success ([43191262016](https://github.com/medinacaj/digi-condominio/actions/runs/43191262016)) |
+
+Independientes y abiertos: [#41](https://github.com/medinacaj/digi-condominio/pull/41) (README de continuidad, CI success, sin conflictos), #26 y #27 (docs de Pages y marca, anteriores a #29/#30/#40: revisar si siguen vigentes).
+La suscripción es **configuración asistida**; no hay cobros, pasarela ni correo real verificado.
+
+## 3. Verificación de integración de esta sesión (local, **no** CI remoto)
+
+Rama `claude/digi-condominio-resume-c043r1` = `main` `6d0578c` + merge del tip del stack (`69fbdf0`, incluye #24 y #32–#37) + commit `f4ae0f7`.
+- `git merge-tree`: sin conflictos textuales con `main` (que avanzó con #30, #38, #40 después de crearse el stack).
+- `npm run check`: **139 pruebas, 138 OK, 0 fallos, 1 omitida** (la exclusiva de Windows).
+- Playwright en modo directo (Chrome del sistema, `DIGI_E2E_MODE=direct`): `browser-e2e`, `local-launcher-browser`, `accounts-browser` y `online-browser` **OK**.
+- **No verificado:** `container-pilot` (no hay demonio Docker aquí) ni `windows-local` (no hay Windows). El workflow solo corre en `pull_request` y en push a `main`: esta rama **no** ha pasado CI remoto porque no se abrió PR.
+- El merge sirve para verificar la integración; **no** autoriza ni sustituye revisar los 7 PR uno a uno.
+
+## 4. Cambio de esta sesión (commit `f4ae0f7`; implementado y probado localmente, no integrado)
+
+- **Defecto de seguridad corregido:** `changeAccountMember` permitía a un administrador de cuenta inscribir por UUID a cualquier usuario existente (incluso de otro cliente), sin invitación, y ver su correo y nombre; además distinguía UUID existente de inexistente. Ahora solo cambia o revoca miembros existentes con un 404 único; el alta de confianza es `enrollAccountMember` (solo `Store`, no HTTP).
+- **Matriz de aislamiento entre clientes** (`tests/tenant-isolation-matrix.test.js`, 9 casos) validada por mutación: ver [docs/AISLAMIENTO_CLIENTES.md](docs/AISLAMIENTO_CLIENTES.md), incluido un mutante equivalente (`reverseEntry`) que depende de una defensa en profundidad.
+- Aplica **sobre la cima del stack** (la matriz usa módulos de #32–#37), no sobre #24 aislado.
+
+## 5. Bloqueos y decisiones que corresponden al propietario
+
+1. **Autorizar la integración del stack** (orden #24 → #32 → … → #37) o indicar otra estrategia. Un PR de esta rama daría CI de Windows y contenedor sobre el conjunto; no se abrió porque no se pidió.
+2. **Protección de `main` (#8):** `protected:false`; la integración disponible no tiene permiso de administración para reglas. Acción del propietario en Settings.
+3. **Pagos reales (`docs/PAGOS_REALES.md`):** pasarela, país, moneda y precios sin definir. Sin eso no se implementan cobros.
+4. **Jurisdicción, privacidad y marca (#2, #3):** sin decidir. `docs/REQUISITOS_SAAS.md` y el issue #23 se titulan «URBIORA», mientras el repositorio, el código y el issue #28 usan «DigiCondominio»; no se verificó si es un nombre anterior o un producto distinto y la marca sigue sin aprobarse.
+5. **Hosting y correo del piloto HTTPS:** sin proveedor ni correo real; solo verificado con correo sintético y TLS local de prueba.
+
+## 6. Siguiente acción concreta
+
+1. Con autorización: abrir PR de la rama candidata (o de cada PR del stack con `f4ae0f7` aplicado en la cima) para obtener `windows-local` y `container-pilot` en CI; sin ese resultado no declarar la integración verificada.
+2. Siguiente brecha técnica del criterio SaaS: MFA y política de contraseñas/sesiones (#13), adjuntos privados (#15), accesibilidad y regresión visual (#12), y comprobar con una prueba explícita que restaurar un respaldo conserva el aislamiento de cuentas (esquema v4 del stack; hoy hay pruebas de respaldo, pero no se verificó ese cruce).
+3. Cerrar #25 solo cuando #24 esté integrado (su corrección de CI Windows vive allí); #39 sigue abierto: la matriz cubre solo su P1 de aislamiento.
+
+**No** declarar software de producción, cumplimiento jurídico ni pruebas no ejecutadas.
+
+---
+
+## Histórico: nota local del 9-11-2026 (superada)
+
+> Esta nota se escribió antes de que el trabajo se publicara. Sus afirmaciones «sin commit/push ni ejecución remota de CI» y «62 pruebas» **ya no son vigentes**: el trabajo está en los PR #24 y #32–#37 con CI remoto (ver tabla de arriba).
 
 El usuario aprobó atender condominios independientes y empresas administradoras en una sola aplicación.
 La implementación local añade cuentas de cliente, pertenencia obligatoria de condominios,
@@ -6,15 +74,12 @@ roles de cuenta y asignaciones operacionales explícitas, auditoría y migració
 La interfaz incorpora selector de cuenta y Gestión de cuenta.
 Ver [docs/SAAS_BASE.md](docs/SAAS_BASE.md).
 
-Estado: base SaaS implementada y validada localmente, sin commit/push ni ejecución remota de CI atribuida.
-Pruebas Node: 62 aprobadas, 0 fallidas y 1 exclusiva de Windows omitida en Linux.
-Recorridos de navegador existentes, asistente local y cuentas SaaS aprobados.
-El servidor sigue limitado a loopback. Hosting, HTTPS, recuperación/invitaciones, planes,
+El servidor sigue limitado a loopback en modo local. Hosting, HTTPS, recuperación/invitaciones, planes,
 archivos privados y operación productiva siguen pendientes. El paquete Windows es opcional
 para pruebas y no es la modalidad principal acordada del producto.
 
-La siguiente sección conserva el corte histórico publicado del repositorio; sus SHAs,
-versiones y resultados no deben interpretarse como validación del trabajo local actual.
+La siguiente sección conserva el corte histórico del 25-10-2026; sus SHAs, versiones y resultados
+no deben interpretarse como el estado actual.
 
 ---
 

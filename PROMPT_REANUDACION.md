@@ -17,3 +17,6 @@ Actualización v0.7.0: confirmados PR #17 y #19 fusionados a main y CI de v0.6.0
 
 
 **Fuente de verdad actualizada:** PR #21 está fusionado en main, junto con #17 y #19. SHA de referencia `5e81640f1a570d1ecb957de8c871adbda9a77480`, CI run 40231797604 success, versión 0.7.0 y 40 pruebas Node. Verifique siempre HEAD actualizado antes de continuar. Próximos temas reales: validación país/legal, seguridad de identidad, gestión segura de adjuntos, migraciones, recuperación y despliegue solo autorizado.
+
+
+Actualización 2026-11-29: el repositorio vigente es `medinacaj/digi-condominio` (público, demo Pages sintética). Empieza por `AGENTS.md` y la primera sección de `ESTADO_ACTUAL.md`. `main` = `6d0578c`; hay un stack de 7 PR sin fusionar (#24 borrador y #32–#37, CI verde en cada SHA) y #41 abierto. La rama `claude/digi-condominio-resume-c043r1` contiene el merge del stack (solo verificación) y `f4ae0f7` (corrección de inscripción por UUID + matriz de aislamiento): 138 de 139 pruebas OK (1 de Windows omitida) y 4 recorridos Playwright OK, **sin CI remoto** porque no se abrió PR. No fusiones, no cambies visibilidad/permisos, no declares producción. Pendiente del propietario: autorizar integración del stack, protección de `main` (#8), pasarela/país/moneda, jurisdicción y marca.
