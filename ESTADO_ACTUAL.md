@@ -1,5 +1,12 @@
 # Estado verificado — 29 de noviembre de 2026
 
+## Actualización 29-11-2026 — integración del piloto SaaS
+
+- El propietario autorizó integrar el PR #42 y conservar el proyecto como Digi Condominio. GitHub confirmó la fusión `2a25396843ebb3d7cba901965717699f62f044ce` de HEAD `c7cca629653f0ada95c5ca84ee6f92391a730abb`, con CI 46225357716: verify, windows-local, browser-e2e y container-pilot success. El stack #24 y #32–#37 quedó integrado por merge; no volver a fusionarlo. Los estados anteriores del stack se conservan como históricos.
+- No se ejecutaron nuevas pruebas locales, ni se verificó CI del commit de fusión, ni se desplegó el piloto. La demo sintética `demo/github-pages` no se modificó. No autoriza correo, cobros ni datos reales.
+- Siguiente acción: confirmar CI posterior de main, revisar si los PR apilados quedaron cerrados por GitHub, retomar #13 (identidad), #15 (adjuntos), #12 (E2E/accesibilidad) y #39 (auditoría). #43 incorpora también el formulario de registro de actualizaciones para Codex.
+
+
 **Repositorio:** [medinacaj/digi-condominio](https://github.com/medinacaj/digi-condominio) (los documentos históricos y varios enlaces usan el nombre anterior `app-web-digi-condominio`; la API de GitHub devuelve hoy `medinacaj/digi-condominio` con la misma numeración de PR e issues).
 Es **público** por decisión del propietario para conservar la demo sintética en GitHub Pages (issues #8, PR #40). Sin despliegue productivo ni datos reales.
 Fuentes de verdad: `main`, PR/issues/CI en GitHub y este archivo. Leer también `AGENTS.md`.
