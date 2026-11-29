@@ -107,3 +107,30 @@ Formato: fecha | identificador | propuesta o decisión | fuente | motivos | alte
 - `main` alcanzó `5e81640f1a570d1ecb957de8c871adbda9a77480` y run de GitHub Actions `40231797604` (**success**). 40 tests Node y navegador E2E directo exitosos.
 - Se mantuvo la visibilidad privada. No se han desplegado servicios ni cambiado accesos.
 - Seguridad productiva, país, marca, normativas, identidad y despliegue siguen **pendientes**, no aprobados.
+
+## 2026-11-29 — Reanudación en nueva sesión: estado real, integración verificada y corrección de aislamiento
+
+**Recuperación de contexto (verificado).** `main` = `6d0578c` (v0.7.0 + #30 + #38 + #40; CI success run 43688207906; 44/44 locales). Existen 7 PR apilados sin fusionar (#24 borrador y #32–#37), todos con CI remoto en verde en su SHA; #41 (README) abierto y limpio. Los archivos `AGENTS.md`, `docs/MEMORIA_OPERATIVA.md` y `docs/DECISIONES.md` pedidos por el protocolo de reanudación no existían: la memoria operativa de este repositorio es `ESTADO_ACTUAL.md` y las decisiones son este archivo; se creó `AGENTS.md` como mapa para futuras reanudaciones sin duplicar contenido.
+
+| Fecha | Decisión | Motivo | Alternativas | Impacto | Validación |
+|---|---|---|---|---|---|
+| 2026-11-29 | `changeAccountMember` solo cambia o revoca miembros **existentes**; devuelve un único 404 para UUID inexistente o de otro cliente | Permitía inscribir por UUID a usuarios de otro cliente sin su aceptación, ver su correo/nombre y distinguir si el UUID existía (oráculo). El contrato documentado en `docs/SAAS_BASE.md` y el uso de la web ya eran «miembros existentes» | Un parámetro `{enroll}` en el mismo método (descartado: una bandera en un método de seguridad es fácil de exponer por error) | Cambio de contrato interno; la web no cambia. Fixtures migrados a `enrollAccountMember` | 3 pruebas fallan sin la corrección y pasan con ella; `f4ae0f7` |
+| 2026-11-29 | `enrollAccountMember` existe solo en el `Store` (aprovisionamiento y pruebas), no se enruta por HTTP | El ingreso real exige invitación aceptada por la propia persona (`identity.acceptInvitation`) | Eliminar el alta directa (rompe fixtures y futuros scripts de aprovisionamiento) | Cualquier ruta HTTP futura que lo invoque requiere revisión de seguridad | Prueba de roles y 404/403/400 en `tenant-isolation-matrix` |
+| 2026-11-29 | La matriz de aislamiento entre dos clientes forma parte de `npm test` y se valida por mutación | Criterio de aceptación SaaS n.º 1 (`REQUISITOS_SAAS.md`) y P1 del issue #39 | Pruebas dispersas por funcionalidad (ya existían, sin matriz) | +9 pruebas; ver `docs/AISLAMIENTO_CLIENTES.md` | 7 de 8 mutaciones detectadas; la restante es un mutante equivalente (`reverseEntry`) y se documenta como dependencia de defensa en profundidad |
+| 2026-11-29 | **No** fusionar el stack ni retargetear PR sin autorización; el merge en la rama candidata es solo verificación | #24 declara «No fusionar como entrega productiva»; `main` no tiene protección (#8); integrar 7 PR es una decisión del propietario | Fusionar en cadena por iniciativa propia | La rama `claude/digi-condominio-resume-c043r1` incluye el stack por transparencia; para integrar por PR, aplicar `f4ae0f7` sobre la cima del stack | Merge sin conflictos textuales; 139 pruebas (138 OK, 1 omitida de Windows); 4 recorridos Playwright OK |
+
+**Hallazgos sin acción propia.**
+- Aunque Git fusionó sin conflictos, el `ESTADO_ACTUAL.md` y el `README.md` del stack describían un estado ya superado (sin push/CI, «privado», 62 pruebas). Se reescribió la sección vigente y se conservó el histórico marcado como superado.
+- Naming: `docs/REQUISITOS_SAAS.md` e issue #23 hablan de «URBIORA»; el repositorio, el código y el issue #28 usan «DigiCondominio». Se trató el requisito SaaS como del propietario por estar versionado y tener issue en este repositorio. **No se verificó** si URBIORA es un nombre anterior o un producto distinto; la marca sigue sin aprobarse (CONTEXTO_MAESTRO).
+- `reverseEntry` **sí** filtra por comunidad. Al eliminar ese filtro como mutación de prueba, el comportamiento observable no cambió porque `queueUnitNotification` rechaza la unidad ajena y el `SAVEPOINT` revierte. Sin fuga hoy; el punto ciego es que la matriz no detectaría una eliminación accidental del filtro primario mientras la notificación lo siga neutralizando, y una refactorización posterior de la notificación abriría el IDOR.
+
+**Probado vs. pendiente.** Implementado y probado localmente: corrección y matriz. **No** probado: Windows, contenedor Docker/TLS, CI remoto sobre la rama candidata (no se abrió PR). **No** integrado en `main`. **No** desplegado.
+
+**Siguiente acción concreta:** autorización del propietario para abrir PR y obtener CI completo sobre el conjunto; después MFA/sesiones (#13), adjuntos privados (#15), accesibilidad (#12).
+
+### 2026-11-29 (continuación) — PR #42 y primer CI remoto del conjunto
+
+- El PR [#42](https://github.com/medinacaj/digi-condominio/pull/42) se creó desde la interfaz; su cuerpo autogenerado contenía imprecisiones (denegaciones «403» cuando son 403 o 404, tres métodos que no existen en `Store`, una tabla con nombre errado, y ninguna advertencia de que incluye los 93 commits del stack ni de que #24 dice «no fusionar como entrega productiva»). Se reescribió con lo verificado.
+- Run 46225182161 sobre `37287d1`: `verify`, `container-pilot` y `browser-e2e` success; `windows-local` failure. **Fallo de integración real**: la prueba de publicación atómica de #38 no cierra SQLite antes de borrar su directorio (patrón del issue #25). Corregida en `c6f4f91` con `sqliteTempCleanup`.
+- Valor del hallazgo: el CI de `main` no ejecuta Windows y el CI del stack no tenía la prueba de #38; solo el conjunto expuso el conflicto semántico (Git no reportó ninguno). Conclusión: integrar con CI completo antes de fusionar, no PR a PR con jobs distintos.
+- **Probado ahora:** contenedor Docker/TLS y navegador sobre el conjunto (CI remoto). **Pendiente:** `windows-local` tras `c6f4f91`.

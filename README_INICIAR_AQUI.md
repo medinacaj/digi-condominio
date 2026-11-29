@@ -1,5 +1,10 @@
 # Reanudar Digi-Condominio
 
+> **Actualización 29-11-2026.** Leer primero [AGENTS.md](AGENTS.md) y la sección vigente de [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md).
+> El repositorio hoy es `medinacaj/digi-condominio` y es **público** (demo sintética en GitHub Pages; issue #8, PR #40).
+> Lo que sigue en este archivo es **histórico del 25-10-2026**: las menciones a «privado», al HEAD `5e81640`, a «40 pruebas» o a
+> PR abiertos ya no describen el estado actual.
+
 **Proyecto GitHub:** [medinacaj/app-web-digi-condominio](https://github.com/medinacaj/app-web-digi-condominio) — repositorio privado, `main`.
 
 ## Fuente de verdad
