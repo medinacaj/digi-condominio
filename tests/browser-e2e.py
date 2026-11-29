@@ -13,6 +13,7 @@ import urllib.request
 import urllib.error
 import shutil
 from pathlib import Path
+from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +85,63 @@ s.setMembership(id,community,'owner');s.close();'''
             page.locator('select[name=ownerUserId]').select_option(label='Propietario de prueba (owner@example.test)')
             page.get_by_role('button',name='Guardar').click()
             page.get_by_text('Propietario de prueba').first.wait_for(timeout=9000)
+            page.get_by_role('button',name='Directorio').click()
+            page.get_by_role('button',name='Añadir contacto').wait_for(timeout=9000)
+            page.get_by_role('button',name='Añadir contacto').click()
+            page.get_by_label('Nombre completo').fill('Arrendataria de demostración')
+            page.get_by_label('Relación con la unidad').select_option('tenant')
+            page.get_by_label('Correo opcional').fill('tenant@example.test')
+            page.get_by_label('Teléfono internacional opcional').fill('+56912345678')
+            page.get_by_label('Contacto para gestiones de pago').select_option('true')
+            page.get_by_label('Canal de preferencia, sin envío').select_option('email')
+            page.get_by_role('button',name='Guardar').click()
+            page.get_by_text('Arrendataria de demostración').wait_for(timeout=9000)
+            page.get_by_role('button',name='Editar').click()
+            page.get_by_label('Nombre completo').fill('Arrendataria actualizada')
+            page.get_by_role('button',name='Guardar').click()
+            page.get_by_text('Arrendataria actualizada').wait_for(timeout=9000)
+            # Capturas solo de datos ficticios; nunca incluir registros personales reales.
+            output=os.getenv('DIGI_E2E_SCREENSHOT_DIR')
+            if output:
+                Path(output).mkdir(parents=True,exist_ok=True)
+                page.set_viewport_size({'width':1440,'height':900})
+                page.screenshot(path=str(Path(output)/'digi-directorio-desktop.png'),full_page=True)
+                page.set_viewport_size({'width':390,'height':844})
+                page.screenshot(path=str(Path(output)/'digi-directorio-mobile.png'),full_page=True)
+                page.set_viewport_size({'width':1440,'height':900})
+
+            page.get_by_role('button',name='Dar de baja').click()
+            page.get_by_role('button',name='Guardar').click()
+            page.get_by_text('Inactivo',exact=True).wait_for(timeout=9000)
+            assert page.get_by_role('button',name='Editar').count()==0
+
+            # Issue #31: private unit communication and automatic charge notice.
+            page.get_by_role('button',name='Cuotas').click()
+            page.get_by_role('button',name='Emitir cuota').click()
+            page.get_by_label('Concepto').fill('Gastos comunes simulados')
+            page.get_by_label('Importe en UM').fill('123.45')
+            page.get_by_label('Vencimiento (opcional)').fill((datetime.now(timezone.utc).date()+timedelta(days=2)).isoformat())
+            page.get_by_role('button',name='Guardar').click()
+            page.get_by_text('Gastos comunes simulados').wait_for(timeout=9000)
+            page.get_by_role('button',name='Previsualizar recordatorios').click()
+            page.get_by_role('button',name='Guardar 1 aviso(s) internos').wait_for(timeout=9000)
+            # Capturas solo con cuotas sintéticas y sin datos bancarios reales.
+            reminders_output=os.getenv('DIGI_E2E_SCREENSHOT_DIR')
+            if reminders_output:
+                Path(reminders_output).mkdir(parents=True,exist_ok=True)
+                page.set_viewport_size({'width':1440,'height':900})
+                page.screenshot(path=str(Path(reminders_output)/'digi-recordatorios-desktop.png'),full_page=True)
+                page.set_viewport_size({'width':390,'height':844})
+                page.screenshot(path=str(Path(reminders_output)/'digi-recordatorios-mobile.png'),full_page=True)
+                page.set_viewport_size({'width':1440,'height':900})
+            page.get_by_role('button',name='Guardar 1 aviso(s) internos').click()
+            page.get_by_text('Se guardaron 1 avisos privados dentro del sistema').wait_for(timeout=9000)
+            page.get_by_role('button',name='Notificaciones').click()
+            page.get_by_role('button',name='Aviso privado por unidad').click()
+            page.get_by_label('Título').fill('Aviso único de la unidad')
+            page.get_by_label('Mensaje').fill('Mensaje ficticio para este departamento.')
+            page.get_by_role('button',name='Guardar').click()
+            page.get_by_text('Aviso guardado en la bandeja privada').wait_for(timeout=9000)
             page.get_by_role('button',name='Incidencias').click()
             page.get_by_role('heading',name='Incidencias').wait_for()
             page.get_by_role('button',name='Reportar incidencia').click()
@@ -130,6 +188,78 @@ s.setMembership(id,community,'owner');s.close();'''
             page.get_by_role('button',name='Unidades').click()
             page.get_by_text('A-101').wait_for(timeout=9000)
             assert page.get_by_role('button',name='Añadir unidad').count()==0
+            assert page.get_by_role('button',name='Directorio').count()==0
+            assert page.get_by_text('Arrendataria actualizada').count()==0
+            page.get_by_role('button',name='Pagos informados').click()
+            page.get_by_role('button',name='Informar pago').click()
+            page.get_by_label('Referencia única').fill('REF-DEMO-BROWSER-001')
+            page.get_by_label('Concepto').fill('Abono informado sintético')
+            page.get_by_label('Importe en UM').fill('12.00')
+            page.get_by_role('button',name='Guardar').click()
+            page.get_by_text('Pago informado para revisión').wait_for(timeout=9000)
+            page.get_by_text('REF-DEMO-BROWSER-001').wait_for(timeout=9000)
+            payment_output=os.getenv('DIGI_E2E_SCREENSHOT_DIR')
+            if payment_output:
+                Path(payment_output).mkdir(parents=True,exist_ok=True)
+                page.set_viewport_size({'width':1440,'height':900})
+                page.screenshot(path=str(Path(payment_output)/'digi-pagos-reportados-desktop.png'),full_page=True)
+                page.set_viewport_size({'width':390,'height':844})
+                page.screenshot(path=str(Path(payment_output)/'digi-pagos-reportados-mobile.png'),full_page=True)
+                page.set_viewport_size({'width':1440,'height':900})
+            page.get_by_text('Informado',exact=True).wait_for(timeout=9000)
+            page.get_by_role('button',name='Notificaciones').click()
+            page.get_by_role('button',name='Autorizar futuros correos').first.wait_for(timeout=9000)
+            assert page.get_by_role('button',name='Autorizar futuros correos').count()==2
+            page.get_by_role('button',name='Autorizar futuros correos').first.click()
+            page.get_by_role('button',name='Retirar autorización').wait_for(timeout=9000)
+            page.get_by_text('Preferencia registrada para tu cuenta').wait_for(timeout=9000)
+            page.get_by_role('button',name='Retirar autorización').click()
+            page.wait_for_function("() => document.querySelectorAll('[data-consent-enabled=\"true\"]').length===2",timeout=9000)
+            assert page.get_by_role('button',name='Autorizar futuros correos').count()==2
+            page.get_by_role('heading',name='Nueva cuota registrada').wait_for(timeout=9000)
+            page.get_by_role('heading',name='Recordatorio próximo vencimiento').wait_for(timeout=9000)
+            page.get_by_role('heading',name='Aviso único de la unidad').wait_for(timeout=9000)
+            assert page.get_by_text('Mensaje ficticio para este departamento.').count()==1
+            assert page.get_by_role('button',name='Marcar como leída').count()==3
+            page.get_by_role('button',name='Marcar como leída').first.click()
+            page.wait_for_function("() => document.querySelectorAll('[data-notification-read]').length===2",timeout=9000)
+            assert any('Leída' in node.inner_text() and 'No leída' not in node.inner_text()
+                       for node in page.locator('.live-notice small').all())
+            assert not errors,errors
+            # El administrador revisa un reporte sintético y lo incorpora al
+            # libro solo después de una decisión explícita.
+            page.get_by_role('button',name='Salir de la sesión').click()
+            page.get_by_label('Correo electrónico').fill('admin@example.test')
+            page.get_by_label('Contraseña').fill(PASSWORD)
+            page.get_by_role('button',name='Ingresar al espacio privado').click()
+            page.get_by_role('heading',name='Resumen').wait_for(timeout=9000)
+            page.get_by_role('button',name='Pagos informados').click()
+            page.get_by_text('REF-DEMO-BROWSER-001').wait_for(timeout=9000)
+            page.get_by_role('button',name='Enviar a revisión').click()
+            page.get_by_label('Justificación de revisión').fill('Revisión sintética de referencia y monto')
+            page.get_by_role('button',name='Guardar').click()
+            page.get_by_text('En revisión',exact=True).wait_for(timeout=9000)
+            page.get_by_role('button',name='Registrar abono tras revisión').click()
+            page.get_by_label('Justificación de revisión').fill('Comprobación administrativa sintética de prueba')
+            page.get_by_role('button',name='Guardar').click()
+            page.get_by_text('Confirmado por administración',exact=True).wait_for(timeout=9000)
+            page.locator('button[data-page="payments"]').click()
+            page.get_by_text('REF-DEMO-BROWSER-001').wait_for(timeout=9000)
+            page.locator('button[data-page="allocations"]').click()
+            page.get_by_role('heading',name='Pagos asociados a cuotas').wait_for(timeout=9000)
+            page.get_by_role('button',name='Guardar imputación').wait_for(timeout=9000)
+            page.locator('#allocation-form input[name=amount]').fill('12.00')
+            page.get_by_role('button',name='Guardar imputación').click()
+            page.get_by_text('Imputación administrativa registrada').wait_for(timeout=9000)
+            page.get_by_text('UM 12,00').first.wait_for(timeout=9000)
+            allocation_output=os.getenv('DIGI_E2E_SCREENSHOT_DIR')
+            if allocation_output:
+                Path(allocation_output).mkdir(parents=True,exist_ok=True)
+                page.set_viewport_size({'width':1440,'height':900})
+                page.screenshot(path=str(Path(allocation_output)/'digi-imputaciones-desktop.png'),full_page=True)
+                page.set_viewport_size({'width':390,'height':844})
+                page.screenshot(path=str(Path(allocation_output)/'digi-imputaciones-mobile.png'),full_page=True)
+                page.set_viewport_size({'width':1440,'height':900})
             assert not errors,errors
             print(('DIRECT' if DIRECT else 'BRIDGE')+' WEB+API OK: login admin/owner, assign owner, incidents, status, XSS, responsive, 0 JS errors')
             browser.close()
