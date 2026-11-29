@@ -127,3 +127,10 @@ Formato: fecha | identificador | propuesta o decisión | fuente | motivos | alte
 **Probado vs. pendiente.** Implementado y probado localmente: corrección y matriz. **No** probado: Windows, contenedor Docker/TLS, CI remoto sobre la rama candidata (no se abrió PR). **No** integrado en `main`. **No** desplegado.
 
 **Siguiente acción concreta:** autorización del propietario para abrir PR y obtener CI completo sobre el conjunto; después MFA/sesiones (#13), adjuntos privados (#15), accesibilidad (#12).
+
+### 2026-11-29 (continuación) — PR #42 y primer CI remoto del conjunto
+
+- El PR [#42](https://github.com/medinacaj/digi-condominio/pull/42) se creó desde la interfaz; su cuerpo autogenerado contenía imprecisiones (denegaciones «403» cuando son 403 o 404, tres métodos que no existen en `Store`, una tabla con nombre errado, y ninguna advertencia de que incluye los 93 commits del stack ni de que #24 dice «no fusionar como entrega productiva»). Se reescribió con lo verificado.
+- Run 46225182161 sobre `37287d1`: `verify`, `container-pilot` y `browser-e2e` success; `windows-local` failure. **Fallo de integración real**: la prueba de publicación atómica de #38 no cierra SQLite antes de borrar su directorio (patrón del issue #25). Corregida en `c6f4f91` con `sqliteTempCleanup`.
+- Valor del hallazgo: el CI de `main` no ejecuta Windows y el CI del stack no tenía la prueba de #38; solo el conjunto expuso el conflicto semántico (Git no reportó ninguno). Conclusión: integrar con CI completo antes de fusionar, no PR a PR con jobs distintos.
+- **Probado ahora:** contenedor Docker/TLS y navegador sobre el conjunto (CI remoto). **Pendiente:** `windows-local` tras `c6f4f91`.

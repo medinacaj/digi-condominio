@@ -31,13 +31,14 @@ CI = jobs del workflow en el SHA indicado (en #24: windows-local, verify, browse
 Independientes y abiertos: [#41](https://github.com/medinacaj/digi-condominio/pull/41) (README de continuidad, CI success, sin conflictos), #26 y #27 (docs de Pages y marca, anteriores a #29/#30/#40: revisar si siguen vigentes).
 La suscripción es **configuración asistida**; no hay cobros, pasarela ni correo real verificado.
 
-## 3. Verificación de integración de esta sesión (local, **no** CI remoto)
+## 3. Verificación de integración de esta sesión (local y CI del PR [#42](https://github.com/medinacaj/digi-condominio/pull/42))
 
 Rama `claude/digi-condominio-resume-c043r1` = `main` `6d0578c` + merge del tip del stack (`69fbdf0`, incluye #24 y #32–#37) + commit `f4ae0f7`.
 - `git merge-tree`: sin conflictos textuales con `main` (que avanzó con #30, #38, #40 después de crearse el stack).
 - `npm run check`: **139 pruebas, 138 OK, 0 fallos, 1 omitida** (la exclusiva de Windows).
 - Playwright en modo directo (Chrome del sistema, `DIGI_E2E_MODE=direct`): `browser-e2e`, `local-launcher-browser`, `accounts-browser` y `online-browser` **OK**.
-- **No verificado:** `container-pilot` (no hay demonio Docker aquí) ni `windows-local` (no hay Windows). El workflow solo corre en `pull_request` y en push a `main`: esta rama **no** ha pasado CI remoto porque no se abrió PR.
+- **CI remoto del PR #42** (run [46225182161](https://github.com/medinacaj/digi-condominio/actions/runs/46225182161), SHA `37287d1`): `verify`, `container-pilot` (Docker + TLS + persistencia) y `browser-e2e` **success**; `windows-local` **failure** por **1 prueba de 139** (`tests/secure-backup.test.js`, «publica respaldo completo…», `EPERM` al borrar su directorio temporal).
+- **Causa y corrección:** esa prueba llegó a `main` con #38 (que solo ejecuta CI Linux) sin el helper `sqliteTempCleanup` que #24 creó para Windows (issue #25). Ninguna rama lo detectaba por separado: solo aparece al integrarlas. Corregida en `c6f4f91`. **Re-ejecución de `windows-local` pendiente: no se declara verde hasta verlo en el PR.**
 - El merge sirve para verificar la integración; **no** autoriza ni sustituye revisar los 7 PR uno a uno.
 
 ## 4. Cambio de esta sesión (commit `f4ae0f7`; implementado y probado localmente, no integrado)
@@ -48,7 +49,7 @@ Rama `claude/digi-condominio-resume-c043r1` = `main` `6d0578c` + merge del tip d
 
 ## 5. Bloqueos y decisiones que corresponden al propietario
 
-1. **Autorizar la integración del stack** (orden #24 → #32 → … → #37) o indicar otra estrategia. Un PR de esta rama daría CI de Windows y contenedor sobre el conjunto; no se abrió porque no se pidió.
+1. **Autorizar la integración del stack** (orden #24 → #32 → … → #37) o indicar otra estrategia. El PR #42 ya da CI de Windows y contenedor sobre el conjunto; no debe fusionarse con `windows-local` en rojo.
 2. **Protección de `main` (#8):** `protected:false`; la integración disponible no tiene permiso de administración para reglas. Acción del propietario en Settings.
 3. **Pagos reales (`docs/PAGOS_REALES.md`):** pasarela, país, moneda y precios sin definir. Sin eso no se implementan cobros.
 4. **Jurisdicción, privacidad y marca (#2, #3):** sin decidir. `docs/REQUISITOS_SAAS.md` y el issue #23 se titulan «URBIORA», mientras el repositorio, el código y el issue #28 usan «DigiCondominio»; no se verificó si es un nombre anterior o un producto distinto y la marca sigue sin aprobarse.
@@ -56,7 +57,7 @@ Rama `claude/digi-condominio-resume-c043r1` = `main` `6d0578c` + merge del tip d
 
 ## 6. Siguiente acción concreta
 
-1. Con autorización: abrir PR de la rama candidata (o de cada PR del stack con `f4ae0f7` aplicado en la cima) para obtener `windows-local` y `container-pilot` en CI; sin ese resultado no declarar la integración verificada.
+1. Confirmar en #42 que `windows-local` pasa tras `c6f4f91`. Si se integra el stack PR a PR en lugar de #42, aplicar también `f4ae0f7` y `c6f4f91` (la corrección de Windows solo es necesaria si #38 y #24 conviven).
 2. Siguiente brecha técnica del criterio SaaS: MFA y política de contraseñas/sesiones (#13), adjuntos privados (#15), accesibilidad y regresión visual (#12), y comprobar con una prueba explícita que restaurar un respaldo conserva el aislamiento de cuentas (esquema v4 del stack; hoy hay pruebas de respaldo, pero no se verificó ese cruce).
 3. Cerrar #25 solo cuando #24 esté integrado (su corrección de CI Windows vive allí); #39 sigue abierto: la matriz cubre solo su P1 de aislamiento.
 
