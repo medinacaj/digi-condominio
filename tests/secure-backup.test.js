@@ -60,8 +60,9 @@ test('rechaza un respaldo sobredimensionado antes de cargarlo en memoria',t=>{
 
 test('publica respaldo completo sin sobrescribir ni dejar archivos temporales',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'digi-atomic-backup-'));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const s=new Store(join(dir,'source.sqlite'));t.after(()=>s.close());
+  // Cerrar la base ANTES de borrar el directorio: Windows no elimina ficheros SQLite abiertos (issue #25).
+  const cleanup=sqliteTempCleanup(t,dir);
+  const s=cleanup.track(new Store(join(dir,'source.sqlite')));
   const location=join(dir,'out','snapshot.dcb');
   const pass='Contraseña para prueba de publicación atómica 2026';
   const result=await createEncryptedBackup(s,location,pass);
