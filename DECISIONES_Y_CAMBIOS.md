@@ -134,3 +134,7 @@ Formato: fecha | identificador | propuesta o decisión | fuente | motivos | alte
 - Run 46225182161 sobre `37287d1`: `verify`, `container-pilot` y `browser-e2e` success; `windows-local` failure. **Fallo de integración real**: la prueba de publicación atómica de #38 no cierra SQLite antes de borrar su directorio (patrón del issue #25). Corregida en `c6f4f91` con `sqliteTempCleanup`.
 - Valor del hallazgo: el CI de `main` no ejecuta Windows y el CI del stack no tenía la prueba de #38; solo el conjunto expuso el conflicto semántico (Git no reportó ninguno). Conclusión: integrar con CI completo antes de fusionar, no PR a PR con jobs distintos.
 - **Probado ahora:** contenedor Docker/TLS y navegador sobre el conjunto (CI remoto). **Pendiente:** `windows-local` tras `c6f4f91`.
+
+## 2026-11-29 — autorización e integración de #42
+
+El propietario autoriza explícitamente la integración acumulativa del PR #42, condicionada a pruebas y autorizaciones aplicables, y aclara que el producto se identifica como Digi Condominio; una denominación histórica no constituye un proyecto independiente. Esta instrucción resuelve la espera de autorización del 29-11 anterior. GitHub confirmó merge `2a25396843ebb3d7cba901965717699f62f044ce`, CI del candidato 46225357716 (4/4 jobs success). Se conservan datos sintéticos, rama de demo y límites no productivos; no se modifica ni despliega infraestructura. #43: registro de actualizaciones y cierre documental. No cerrar tareas por mera integración.
