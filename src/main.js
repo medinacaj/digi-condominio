@@ -1,5 +1,5 @@
 import { communities, initialAnnouncements } from './demo-data.js';
-import { renderPage } from './ui.js';
+import { renderPage, renderRecordResults } from './ui.js';
 
 const app = document.getElementById('app');
 const state = {
@@ -48,17 +48,28 @@ app.addEventListener('change', (event) => {
   const selected = event.target.value;
   if (selected !== 'all' && !communities.some((item) => item.id === selected)) return;
   state.communityId = selected;
-  paint();
+  if (!updateRecordResults()) paint();
 });
 
-app.addEventListener('input', (event) => {
-  if (event.target.id !== 'record-search') return;
-  const position = event.target.selectionStart;
+function updateRecordResults() {
+  const next = renderRecordResults(state);
+  if (!next) return false;
+  const results = document.getElementById('record-results');
+  const status = document.getElementById('record-result-count');
+  if (!results || !status) return false;
+  results.innerHTML = next.content;
+  if (status.textContent !== next.count) status.textContent = next.count;
+  return true;
+}
+
+function filterRecords(event) {
+  if (event.target.id !== 'record-search' || event.isComposing || state.query === event.target.value) return;
   state.query = event.target.value;
-  paint();
-  const search = document.getElementById('record-search');
-  if (search) { search.focus(); search.setSelectionRange(position, position); }
-});
+  updateRecordResults();
+}
+
+app.addEventListener('input', filterRecords);
+app.addEventListener('compositionend', filterRecords);
 
 app.addEventListener('submit', (event) => {
   if (event.target.id !== 'announcement-form') return;

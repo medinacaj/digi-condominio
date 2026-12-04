@@ -64,3 +64,7 @@ body{background:var(--dc-cream)}
 .footer{color:#718A7A}
 @media(max-width:900px){.intro-row{padding:26px 24px;gap:20px}}
 @media(max-width:620px){.content{padding-top:18px}.intro-row{padding:24px 18px;border-radius:17px}.intro-row::before{opacity:.08;width:125px}.intro-row h1{font-size:28px}.brand-mark-image{width:42px;height:42px}}
+
+/* Visible and announced on narrow screens without squeezing the search control. */
+#record-result-count{color:#4b5a73;font-size:12px;flex-shrink:0}
+@media(max-width:540px){.search-bar{align-items:stretch;flex-direction:column;gap:6px}}
