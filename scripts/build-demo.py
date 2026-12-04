@@ -7,6 +7,8 @@ def build(destination):
     dest=Path(destination)
     dest.mkdir(parents=True,exist_ok=False)
     (dest/'src').mkdir()
+    (dest/'assets/brand').mkdir(parents=True)
+    shutil.copyfile(ROOT/'assets/brand/condominio-mark.svg',dest/'assets/brand/condominio-mark.svg')
     for name in ['main.js','ui.js','domain.js','demo-data.js','styles.css']:
         shutil.copyfile(ROOT/'src'/name,dest/'src'/name)
     html=(ROOT/'index.html').read_text().replace('./src/entry.js','./src/main.js').replace('  <link rel="stylesheet" href="./src/connected.css" />\n','').replace('Plataforma local privada de gestión de condominios, con autenticación y permisos por comunidad.','Demo de Digi-Condominio con datos ficticios, sin cuentas ni pagos reales.')
