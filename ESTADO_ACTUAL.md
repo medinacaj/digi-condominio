@@ -1,5 +1,11 @@
 # Estado verificado — 29 de noviembre de 2026
 
+## Actualización 04-12-2026 — búsqueda estable de la demo (#39)
+
+- La búsqueda de Unidades, Finanzas, Comunicados y Documentos ahora conserva el campo y el foco mientras actualiza únicamente los resultados. No filtra texto provisional durante una composición de teclado. El contador visible y anunciado se calcula con la misma lista filtrada y también considera la comunidad seleccionada.
+- Se reprodujo el reemplazo de la página en la versión anterior. En Chromium por HTTP sobre el artefacto de demo, pasaron 320/390/768/1440 px, con resultados cero/uno/varios y composición simulada. `npm run check`: 138 aprobadas, 1 omitida (Windows).
+- Independiente de #45. Candidato sin integrar ni publicar. Siguiente acción: revisión humana y CI; queda sin comprobar la locución con lector de pantalla físico.
+
 ## Actualización 29-11-2026 — integración del piloto SaaS
 
 - El propietario autorizó integrar el PR #42 y conservar el proyecto como Digi Condominio. GitHub confirmó la fusión `2a25396843ebb3d7cba901965717699f62f044ce` de HEAD `c7cca629653f0ada95c5ca84ee6f92391a730abb`, con CI 46225357716: verify, windows-local, browser-e2e y container-pilot success. El stack #24 y #32–#37 quedó integrado por merge; no volver a fusionarlo. Los estados anteriores del stack se conservan como históricos.

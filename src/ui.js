@@ -55,7 +55,7 @@ function communityPill(id) { return `<span class="community-name">${h(getCommuni
 function cardHeader(title, subtitle = '', extra = '') { return `<div class="panel-head"><div><h2>${h(title)}</h2>${subtitle ? `<p>${h(subtitle)}</p>` : ''}</div>${extra}</div>`; }
 function sectionJump(id, title) { return `<button class="text-button" data-nav="${id}">${h(title)} ${icon('arrow', 16)}</button>`; }
 
-function shell(state, content) {
+function shell(state, content, resultCount) {
   const { page, communityId, sidebarOpen, query, announcements, modal } = state;
   const heading = headings[page] ?? headings.dashboard;
   return `<div class="app-shell">
@@ -75,8 +75,8 @@ function shell(state, content) {
   <div class="main-area"><header class="topbar"><div class="topbar-left"><button class="mobile-menu" aria-label="Abrir navegación" data-action="menu-open">${icon('menu')}</button><span class="breadcrumb">Tu comunidad</span>${icon('chevron', 13)}<strong>${h(pages.find((p) => p.id === page)?.title ?? 'Resumen general')}</strong></div><div class="topbar-right"><div class="header-pill">${icon('shield', 15)} Solo demostración</div><div class="top-avatar" title="Usuario demo">AD</div></div></header>
   <main id="main-content" tabindex="-1" class="content"><div class="intro-row"><div><div class="eyebrow"><span class="eyebrow-dot"></span> DIGICONDOMINIO · VIDA EN COMUNIDAD <span class="intro-date"> · OCTUBRE 2026</span></div><h1>${h(heading[0])}</h1><p>${h(heading[1])}</p></div><div class="intro-actions">${page !== 'settings' ? `<label class="select-wrap" for="community-select">${icon('building', 17)}<select id="community-select" aria-label="Filtrar por comunidad"><option value="all" ${communityId === 'all' ? 'selected' : ''}>Todas las comunidades</option>${communities.map((item) => `<option value="${item.id}" ${communityId === item.id ? 'selected' : ''}>${h(item.name)}</option>`).join('')}</select>${icon('chevron', 14)}</label>` : ''}${page === 'announcements' || page === 'dashboard' ? `<button class="primary-button" data-action="new-announcement">${icon('plus', 17)} Nuevo comunicado</button>` : ''}</div></div>
   <div class="demo-ribbon" role="note">${icon('sparkles', 18)}<span><strong>Vista de demostración.</strong> Datos simulados y acciones locales; no se guardan ni envían a ningún servidor.</span></div>
-  ${['units', 'payments', 'announcements', 'documents'].includes(page) ? `<div class="search-bar"><div class="input-search">${icon('search', 19)}<input id="record-search" aria-label="Buscar registros" value="${h(query)}" placeholder="Buscar en ${h(pages.find((p) => p.id === page)?.title.toLowerCase())}..." autocomplete="off" /></div><span class="search-hint">La búsqueda se aplica a esta sección</span></div>` : ''}
-  ${content}
+  ${resultCount ? `<div class="search-bar"><div class="input-search">${icon('search', 19)}<input id="record-search" aria-label="Buscar registros" aria-controls="record-results" value="${h(query)}" placeholder="Buscar en ${h(pages.find((p) => p.id === page)?.title.toLowerCase())}..." autocomplete="off" /></div><span id="record-result-count" role="status" aria-atomic="true">${resultCount}</span></div>` : ''}
+  ${resultCount ? `<div id="record-results">${content}</div>` : content}
   <footer class="footer"><span>© 2026 Digi-Condominio · Prototipo de evaluación privada</span><span>Versión 0.1.0 · Sin conexión a producción</span></footer></main></div>
   ${modal ? announcementModal(state) : ''}
   </div>`;
@@ -110,24 +110,20 @@ function renderCommunities(state) {
   return `<div class="section-summary"><strong>${rows.length}</strong> comunidades en la vista <span>Información demostrativa · seleccionar una tarjeta filtra el panel</span></div><div class="community-grid">${rows.map((item) => `<button class="community-card" data-community="${item.id}"><div class="community-card-top"><span class="building-symbol" style="--building-color:${item.color}">${icon('building', 25)}</span><span class="subtle-arrow">${icon('arrow', 19)}</span></div><h2>${h(item.name)}</h2><p>${h(item.address)}</p><div class="community-metrics"><div><strong>${item.units}</strong><span>Unidades</span></div><div><strong>${item.active}</strong><span>Activas</span></div><div><strong>${Math.round(item.active / item.units * 100)}%</strong><span>Ocupación</span></div></div><div class="card-link">Explorar comunidad ${icon('arrow', 16)}</div></button>`).join('')}</div>`;
 }
 
-function renderUnits(state) {
-  const rows = searchItems(withinCommunity(units, state.communityId), state.query, ['code','resident','kind','status']);
+function renderUnits(rows) {
   return `<section class="panel wide-panel">${cardHeader('Unidades registradas', `${rows.length} unidades de ejemplo; los totales generales incluyen registros no detallados`, `<span class="mini-tag">FILTRO ACTIVO</span>`)}<div class="table-wrap"><table><thead><tr><th>Identificador</th><th>Comunidad</th><th>Ocupante</th><th>Tipo</th><th>Saldo de muestra</th><th>Estado</th></tr></thead><tbody>${rows.map((item) => `<tr><td><strong>${h(item.code)}</strong></td><td>${communityPill(item.communityId)}</td><td>${h(item.resident)}</td><td>${h(item.kind)}</td><td class="money">${h(formatMoney(item.balance))}</td><td>${badge(item.status)}</td></tr>`).join('')}</tbody></table></div>${rows.length ? '' : emptyState()}</section>`;
 }
 
-function renderPayments(state) {
-  const rows = searchItems(withinCommunity(payments, state.communityId), state.query, ['unit','concept','status','id']);
+function renderPayments(rows) {
   const total = rows.filter((item) => item.status === 'Confirmado').reduce((sum, item) => sum + item.amount, 0);
   return `<div class="finance-top"><div><span>Total confirmado en los registros filtrados</span><strong>${h(formatMoney(total))}</strong><small>Moneda ficticia de prueba · UM</small></div><span class="finance-decoration">${icon('wallet', 40)}</span></div><section class="panel wide-panel">${cardHeader('Movimientos de ejemplo', `${rows.length} registros visibles · no hay procesamiento bancario`, `<span class="mini-tag">SOLO LECTURA</span>`)}${paymentsTable(rows)}</section>`;
 }
 
-function renderAnnouncements(state) {
-  const rows = searchItems(withinCommunity(state.announcements, state.communityId), state.query, ['title','body','category']);
+function renderAnnouncements(rows) {
   return `<div class="announcement-grid">${rows.map((item) => `<article class="notice-card"><div class="notice-top"><span class="notice-category">${icon('bell', 14)} ${h(item.category)}</span><span>${h(formatDate(item.date))}</span></div><h2>${h(item.title)}</h2><p>${h(item.body)}</p><div class="notice-bottom">${communityPill(item.communityId)}<small>${h(item.audience)}</small></div></article>`).join('')}</div>${rows.length ? '' : emptyState()}`;
 }
 
-function renderDocuments(state) {
-  const rows = searchItems(withinCommunity(documents, state.communityId), state.query, ['name','category','scope']);
+function renderDocuments(rows) {
   return `<section class="panel wide-panel">${cardHeader('Biblioteca de documentos', 'Archivos representados como ejemplos, sin descargas disponibles', `<span class="mini-tag">${rows.length} DOCUMENTOS</span>`)}<div class="document-grid">${rows.map((item) => `<article class="document-row"><span class="document-icon">${icon('file', 22)}</span><div><strong>${h(item.name)}</strong><small>${h(item.category)} · ${h(getCommunityName(communities, item.communityId))}</small></div><span class="doc-size">${h(item.size)}</span><span class="doc-lock" title="Sin archivo real" aria-label="Archivo no disponible">${icon('lock', 17)}</span></article>`).join('')}</div>${rows.length ? '' : emptyState()}</section>`;
 }
 
@@ -146,14 +142,31 @@ function announcementModal(state) {
   return `<div class="modal-backdrop" data-action="close-modal" aria-hidden="true"></div><div class="modal-host"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><div><span>CREACIÓN LOCAL</span><h2 id="modal-title">Nuevo comunicado demo</h2></div><button class="icon-button" data-action="close-modal" aria-label="Cerrar">${icon('close', 20)}</button></div><form id="announcement-form"><p>Se mostrará en esta sesión del navegador, sin guardarse ni enviarse a nadie.</p><label>Título <input name="title" maxlength="90" required placeholder="Ej.: Aviso de mantenimiento" /></label><label>Comunidad <select name="communityId" required>${communities.map((item) => `<option value="${item.id}" ${state.communityId === item.id ? 'selected' : ''}>${h(item.name)}</option>`).join('')}</select></label><label>Descripción <textarea name="body" rows="4" maxlength="400" required placeholder="Describe el aviso de prueba..."></textarea></label><div class="modal-footer"><button type="button" class="secondary-button" data-action="close-modal">Cancelar</button><button type="submit" class="primary-button">${icon('check', 16)} Añadir aviso demo</button></div></form></section></div>`;
 }
 
+// One filtered collection drives both the visible records and their announced count.
+const recordViews = {
+  units: [() => units, ['code', 'resident', 'kind', 'status'], renderUnits],
+  payments: [() => payments, ['unit', 'concept', 'status', 'id'], renderPayments],
+  announcements: [(state) => state.announcements, ['title', 'body', 'category'], renderAnnouncements],
+  documents: [() => documents, ['name', 'category', 'scope'], renderDocuments],
+};
+
+export function renderRecordResults(state) {
+  const view = recordViews[state.page];
+  if (!view) return null;
+  const [source, fields, render] = view;
+  const records = searchItems(withinCommunity(source(state), state.communityId), state.query, fields);
+  return {
+    content: render(records),
+    count: records.length === 1 ? '1 resultado' : `${records.length} resultados`,
+  };
+}
+
 export function renderPage(state) {
+  const results = renderRecordResults(state);
+  if (results) return shell(state, results.content, results.count);
   const content = ({
     dashboard: dashboard,
     communities: renderCommunities,
-    units: renderUnits,
-    payments: renderPayments,
-    announcements: renderAnnouncements,
-    documents: renderDocuments,
     settings: renderSettings,
   }[state.page] ?? dashboard)(state);
   return shell(state, content);

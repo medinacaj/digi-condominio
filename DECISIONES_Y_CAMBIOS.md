@@ -138,3 +138,10 @@ Formato: fecha | identificador | propuesta o decisión | fuente | motivos | alte
 ## 2026-11-29 — autorización e integración de #42
 
 El propietario autoriza explícitamente la integración acumulativa del PR #42, condicionada a pruebas y autorizaciones aplicables, y aclara que el producto se identifica como Digi Condominio; una denominación histórica no constituye un proyecto independiente. Esta instrucción resuelve la espera de autorización del 29-11 anterior. GitHub confirmó merge `2a25396843ebb3d7cba901965717699f62f044ce`, CI del candidato 46225357716 (4/4 jobs success). Se conservan datos sintéticos, rama de demo y límites no productivos; no se modifica ni despliega infraestructura. #43: registro de actualizaciones y cierre documental. No cerrar tareas por mera integración.
+
+
+## 2026-12-04 — Búsqueda estable en el prototipo (#39)
+
+- Se actualizan los registros y su contador juntos, dejando el campo, la selección, el menú y el filtro de comunidad en su lugar. La región `status` permanece montada y cambia solo si varía el conteo; se espera a `compositionend` para texto en composición.
+- Alternativa descartada: repintar y restaurar manualmente el foco, porque se destruye el nodo que mantiene selección y composición. No se cambian los criterios de búsqueda, datos, ni modo conectado.
+- Regresión reproducible desde la raíz: `python3 tests/demo-search-browser.py` (Chromium en PATH, o `DIGI_BROWSER_EXECUTABLE`). Chromium en cuatro anchos y `npm run check` aprobados localmente. Falta comprobar lector físico; sin integración ni despliegue.
