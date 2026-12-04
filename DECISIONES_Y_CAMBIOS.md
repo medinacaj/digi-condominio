@@ -138,3 +138,10 @@ Formato: fecha | identificador | propuesta o decisión | fuente | motivos | alte
 ## 2026-11-29 — autorización e integración de #42
 
 El propietario autoriza explícitamente la integración acumulativa del PR #42, condicionada a pruebas y autorizaciones aplicables, y aclara que el producto se identifica como Digi Condominio; una denominación histórica no constituye un proyecto independiente. Esta instrucción resuelve la espera de autorización del 29-11 anterior. GitHub confirmó merge `2a25396843ebb3d7cba901965717699f62f044ce`, CI del candidato 46225357716 (4/4 jobs success). Se conservan datos sintéticos, rama de demo y límites no productivos; no se modifica ni despliega infraestructura. #43: registro de actualizaciones y cierre documental. No cerrar tareas por mera integración.
+
+## 2026-12-04 — Teclado y recursos de la demo sintética (#39 / #12)
+
+| ID | Requisito | Estado inicial | Componente | Acción | Evidencia | Estado final | Riesgo residual |
+|---|---|---|---|---|---|---|---|
+| DC-39-UI-01 | Teclado móvil y diálogos | El primer Tab de la demo entraba al menú oculto; al cerrar un diálogo se intentaba enfocar el nodo anterior | `src/main.js`, `src/ui.js`, `src/styles.css` | Ocultar al foco cuando está cerrado; fondo inactivo, retorno de foco y ciclo de Tab al abrir | Reproducción en 320 y Chromium HTTP aprobado en 320/390/768/1440 | Verificado en artefacto local | No se probó lector físico |
+| DC-39-UI-02 | Compatibilidad de demo por subruta | Generador no incluía la marca; Chromium registró 404 | `scripts/build-demo.py` | Copiar SVG ya versionado, sin dependencias externas | Artefacto servido por HTTP bajo `/demo/`; SVG cargado en los 4 anchos | Verificado en artefacto local | GitHub Pages sigue sin cambios |
