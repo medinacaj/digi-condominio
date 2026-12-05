@@ -1,5 +1,10 @@
 # Estado verificado — 29 de noviembre de 2026
 
+## 05-12-2026 — Búsqueda del piloto conectado (#39 / #12)
+
+- El buscador privado conserva el foco y no oculta registros mientras el teclado está componiendo texto. Al confirmar filtra por coincidencia parcial, sin depender de mayúsculas, tildes vocálicas ni espacios exteriores. «ñ» conserva su identidad. Unidades distingue colección vacía de búsqueda sin coincidencias.
+- Reproducción confirmada antes de corregir; navegador Chromium con API y SQLite temporales a 390 y 1440 px, y `npm run check`: 138 aprobadas, una omitida (Windows). No usa registros reales ni modifica la demo. Candidato sin integrar ni publicar; sigue CI y revisión.
+
 ## Actualización 29-11-2026 — integración del piloto SaaS
 
 - El propietario autorizó integrar el PR #42 y conservar el proyecto como Digi Condominio. GitHub confirmó la fusión `2a25396843ebb3d7cba901965717699f62f044ce` de HEAD `c7cca629653f0ada95c5ca84ee6f92391a730abb`, con CI 46225357716: verify, windows-local, browser-e2e y container-pilot success. El stack #24 y #32–#37 quedó integrado por merge; no volver a fusionarlo. Los estados anteriores del stack se conservan como históricos.

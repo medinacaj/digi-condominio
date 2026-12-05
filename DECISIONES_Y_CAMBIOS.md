@@ -138,3 +138,8 @@ Formato: fecha | identificador | propuesta o decisión | fuente | motivos | alte
 ## 2026-11-29 — autorización e integración de #42
 
 El propietario autoriza explícitamente la integración acumulativa del PR #42, condicionada a pruebas y autorizaciones aplicables, y aclara que el producto se identifica como Digi Condominio; una denominación histórica no constituye un proyecto independiente. Esta instrucción resuelve la espera de autorización del 29-11 anterior. GitHub confirmó merge `2a25396843ebb3d7cba901965717699f62f044ce`, CI del candidato 46225357716 (4/4 jobs success). Se conservan datos sintéticos, rama de demo y límites no productivos; no se modifica ni despliega infraestructura. #43: registro de actualizaciones y cierre documental. No cerrar tareas por mera integración.
+
+## 2026-12-05 — Búsqueda con composición en el piloto conectado (#39 / #12)
+
+- El buscador conectado descartaba resultados con texto aún provisional. Se conserva el campo y se difiere el filtrado hasta confirmar la composición; también se normalizan mayúsculas, marcas y espacios, sin confundir «ñ» con «n». En Unidades el mensaje diferencia buscar sin coincidencias de no tener unidades visibles.
+- Reproducción con una unidad sintética y API Node/SQLite local. El E2E regresivo verifica composición, foco, cero y coincidencia parcial con y sin acentos a 390 y 1440 px. `npm run check`: 138 aprobadas, una omitida en este entorno. Sin cambios de roles, API, datos ni despliegue; siguiente paso CI y revisión.
