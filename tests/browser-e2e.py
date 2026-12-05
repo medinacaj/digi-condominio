@@ -79,8 +79,31 @@ s.setMembership(id,community,'owner');s.close();'''
             page.get_by_role('button',name='Unidades').click()
             page.get_by_role('button',name='Añadir unidad').click()
             page.get_by_label('Código').fill('A-101')
+            page.get_by_label('Ocupante (opcional)').fill('José de prueba')
             page.get_by_role('button',name='Guardar').click()
             page.get_by_role('button',name='Cambiar').wait_for(timeout=9000)
+            # Connected-mode regression with synthetic records at desktop and mobile widths.
+            for width in (1440, 390):
+                page.set_viewport_size({'width':width,'height':900})
+                search = page.get_by_role('textbox', name='Buscar')
+                unit = page.get_by_role('cell', name='A-101', exact=True)
+                unit.wait_for(timeout=3000)
+                search.focus()
+                search.evaluate('''el => {
+                    el.value = 'inexistente';
+                    el.dispatchEvent(new InputEvent('input', {bubbles:true,isComposing:true}));
+                }''')
+                assert unit.count() == 1, 'La composición provisional no debe ocultar la unidad'
+                search.dispatch_event('compositionend', {'data':'inexistente'})
+                page.get_by_text('No hay unidades que coincidan con la búsqueda.', exact=True).wait_for(timeout=3000)
+                assert search.evaluate('el => el === document.activeElement')
+                search.fill('  JOSE  ')
+                unit.wait_for(timeout=3000)
+                search.fill('  a-10  ')
+                unit.wait_for(timeout=3000)
+                search.fill('')
+                print(f'Búsqueda conectada: {width}px, composición, foco, cero y coincidencia parcial sin tildes.')
+            page.set_viewport_size({'width':1440,'height':900})
             page.get_by_role('button',name='Cambiar').click()
             page.locator('select[name=ownerUserId]').select_option(label='Propietario de prueba (owner@example.test)')
             page.get_by_role('button',name='Guardar').click()
