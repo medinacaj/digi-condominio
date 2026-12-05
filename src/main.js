@@ -1,5 +1,5 @@
 import { communities, initialAnnouncements } from './demo-data.js';
-import { renderPage, renderRecordResults } from './ui.js';
+import { renderCommunityOverview, renderPage, renderRecordResults } from './ui.js';
 
 const app = document.getElementById('app');
 const state = {
@@ -48,7 +48,10 @@ app.addEventListener('change', (event) => {
   const selected = event.target.value;
   if (selected !== 'all' && !communities.some((item) => item.id === selected)) return;
   state.communityId = selected;
-  if (!updateRecordResults()) paint();
+  if (updateRecordResults()) return;
+  const overview = document.getElementById('community-filter-results');
+  const content = renderCommunityOverview(state);
+  if (overview && content !== null) overview.innerHTML = content;
 });
 
 function updateRecordResults() {
