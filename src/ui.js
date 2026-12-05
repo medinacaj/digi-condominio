@@ -76,7 +76,8 @@ function shell(state, content, resultCount) {
   <main id="main-content" tabindex="-1" class="content"><div class="intro-row"><div><div class="eyebrow"><span class="eyebrow-dot"></span> DIGICONDOMINIO · VIDA EN COMUNIDAD <span class="intro-date"> · OCTUBRE 2026</span></div><h1>${h(heading[0])}</h1><p>${h(heading[1])}</p></div><div class="intro-actions">${page !== 'settings' ? `<label class="select-wrap" for="community-select">${icon('building', 17)}<select id="community-select" aria-label="Filtrar por comunidad"><option value="all" ${communityId === 'all' ? 'selected' : ''}>Todas las comunidades</option>${communities.map((item) => `<option value="${item.id}" ${communityId === item.id ? 'selected' : ''}>${h(item.name)}</option>`).join('')}</select>${icon('chevron', 14)}</label>` : ''}${page === 'announcements' || page === 'dashboard' ? `<button class="primary-button" data-action="new-announcement">${icon('plus', 17)} Nuevo comunicado</button>` : ''}</div></div>
   <div class="demo-ribbon" role="note">${icon('sparkles', 18)}<span><strong>Vista de demostración.</strong> Datos simulados y acciones locales; no se guardan ni envían a ningún servidor.</span></div>
   ${resultCount ? `<div class="search-bar"><div class="input-search">${icon('search', 19)}<input id="record-search" aria-label="Buscar registros" aria-controls="record-results" value="${h(query)}" placeholder="Buscar en ${h(pages.find((p) => p.id === page)?.title.toLowerCase())}..." autocomplete="off" /></div><span id="record-result-count" role="status" aria-atomic="true">${resultCount}</span></div>` : ''}
-  ${resultCount ? `<div id="record-results">${content}</div>` : content}
+  ${resultCount ? `<div id="record-results">${content}</div>`
+    : page === 'dashboard' || page === 'communities' ? `<div id="community-filter-results">${content}</div>` : content}
   <footer class="footer"><span>© 2026 Digi-Condominio · Prototipo de evaluación privada</span><span>Versión 0.1.0 · Sin conexión a producción</span></footer></main></div>
   ${modal ? announcementModal(state) : ''}
   </div>`;
@@ -88,7 +89,7 @@ function statCard(label, amount, iconName, tag, variant) {
 
 function trendChart() {
   const max = Math.max(...monthlyTrend.flatMap((x) => [x.billed, x.collected]));
-  return `<section class="panel trend-panel">${cardHeader('Movimiento de cuotas', 'Comparativo ilustrativo en unidades relativas', `<div class="legend"><span><i class="legend-billed"></i> Emitidas</span><span><i class="legend-collected"></i> Registradas</span></div>`)}<div class="chart-grid"><div class="axis-labels"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div><div class="chart-bars">${monthlyTrend.map((item) => `<div class="chart-group"><div class="chart-bars-pair"><span class="bar bar-billed" style="height:${Math.round(item.billed / max * 100)}%" title="Emitidas: ${item.billed} unidades relativas"></span><span class="bar bar-collected" style="height:${Math.round(item.collected / max * 100)}%" title="Registradas: ${item.collected} unidades relativas"></span></div><span>${h(item.month)}</span></div>`).join('')}</div></div><p class="chart-note">Valores únicamente ilustrativos; no representan contabilidad ni saldos reales.</p></section>`;
+  return `<section class="panel trend-panel">${cardHeader('Movimiento de cuotas', 'Tendencia global de muestra', `<div class="legend"><span><i class="legend-billed"></i> Emitidas</span><span><i class="legend-collected"></i> Registradas</span></div>`)}<div class="chart-grid"><div class="axis-labels"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div><div class="chart-bars">${monthlyTrend.map((item) => `<div class="chart-group"><div class="chart-bars-pair"><span class="bar bar-billed" style="height:${Math.round(item.billed / max * 100)}%" title="Emitidas: ${item.billed} unidades relativas"></span><span class="bar bar-collected" style="height:${Math.round(item.collected / max * 100)}%" title="Registradas: ${item.collected} unidades relativas"></span></div><span>${h(item.month)}</span></div>`).join('')}</div></div><p class="chart-note">Valores en unidades relativas; este gráfico no cambia con el filtro ni representa saldos reales.</p></section>`;
 }
 
 function dashboard(state) {
@@ -161,13 +162,15 @@ export function renderRecordResults(state) {
   };
 }
 
+export function renderCommunityOverview(state) {
+  if (state.page === 'dashboard') return dashboard(state);
+  if (state.page === 'communities') return renderCommunities(state);
+  return null;
+}
+
 export function renderPage(state) {
   const results = renderRecordResults(state);
   if (results) return shell(state, results.content, results.count);
-  const content = ({
-    dashboard: dashboard,
-    communities: renderCommunities,
-    settings: renderSettings,
-  }[state.page] ?? dashboard)(state);
+  const content = renderCommunityOverview(state) ?? (state.page === 'settings' ? renderSettings() : dashboard(state));
   return shell(state, content);
 }
