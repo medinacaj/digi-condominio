@@ -31,6 +31,12 @@ def totp(secret, offset=0):
     return str((struct.unpack('>I', mac[pos:pos + 4])[0] & 0x7fffffff) % 1_000_000).zfill(6)
 
 
+def open_security(page):
+    # Navigation clicks are ignored while the private context is still loading (slower CI runners).
+    expect(page.locator('.live-view')).not_to_contain_text('Cargando', timeout=15000)
+    page.get_by_role('button', name='Seguridad').click()
+
+
 def sign_in(page):
     page.get_by_label('Correo electrónico').fill(EMAIL)
     page.get_by_label('Contraseña').fill(PASSWORD)
@@ -62,7 +68,7 @@ with tempfile.TemporaryDirectory() as td:
             page.goto(f'http://127.0.0.1:{PORT}/', wait_until='domcontentloaded')
 
             sign_in(page)
-            page.get_by_role('button', name='Seguridad').click()
+            open_security(page)
             expect(page.get_by_text('Inactiva.')).to_be_visible()
             page.get_by_label('Contraseña actual').fill(PASSWORD)
             page.get_by_role('button', name='Configurar verificación en dos pasos').click()
@@ -98,7 +104,7 @@ with tempfile.TemporaryDirectory() as td:
             sign_in(page)
             page.get_by_label('Código').fill(codes[0])
             page.get_by_role('button', name='Verificar').click()
-            page.get_by_role('button', name='Seguridad').click()
+            open_security(page)
             expect(page.get_by_text('Te quedan 9 códigos de recuperación.', exact=False)).to_be_visible()
 
             page.set_viewport_size({'width': 390, 'height': 844})
