@@ -157,3 +157,12 @@ El propietario autoriza explícitamente la integración acumulativa del PR #42, 
 
 - El buscador conectado descartaba resultados con texto aún provisional. Se conserva el campo y se difiere el filtrado hasta confirmar la composición; también se normalizan mayúsculas, marcas y espacios, sin confundir «ñ» con «n». En Unidades el mensaje diferencia buscar sin coincidencias de no tener unidades visibles.
 - Reproducción con una unidad sintética y API Node/SQLite local. El E2E regresivo verifica composición, foco, cero y coincidencia parcial con y sin acentos a 390 y 1440 px. `npm run check`: 138 aprobadas, una omitida en este entorno. Sin cambios de roles, API, datos ni despliegue; siguiente paso CI y revisión.
+
+## 2026-12-13 — Integración de los candidatos del 4 y 5 de diciembre
+
+- **Decisión:** el propietario pidió dejar el proyecto con código limpio y aplicar lo recomendado. Se reúnen #49, #50, #45, #46, #47 y #48 en un solo PR con *merge commits* (conserva los SHAs, así GitHub marca cada PR como fusionado al integrar).
+- **Motivo:** cada PR tenía CI 4/4 en verde por separado, pero tres chocaban entre sí (`src/styles.css` entre #45 y #46; `ESTADO_ACTUAL.md` y `DECISIONES_Y_CAMBIOS.md` en #45, #46 y #48). Fusionarlos uno a uno obligaba a reabrir conflictos tras cada fusión, y el CI no había corrido sobre el conjunto (la lección de #42).
+- **Alternativa descartada:** fusionar en cadena sin CI del conjunto.
+- **Cambios propios:** resolución de conflictos (unión de adiciones); `tests/demo-search-browser.py` añadido al job `browser-e2e`, ya que ningún job lo ejecutaba; `ESTADO_ACTUAL.md` reescrito con el estado del 13-12 (el del 29-11 queda como histórico). Issue #25 cerrado con evidencia. #49 y #50 no tenían entrada aquí: el resumen está en la sección 2 de `ESTADO_ACTUAL.md`.
+- **Validación local:** `npm run check` 142 pruebas (141 OK, 0 fallos, 1 omitida de Windows); 6 recorridos Playwright OK. `windows-local` y `container-pilot`: pendientes del CI del PR.
+- **Recomendado, sin aplicar:** cerrar #44 (duplica la plantilla `.yml` de #43); revisar la vigencia de #41, #26 y #27.
