@@ -28,10 +28,15 @@ Reúne en un solo PR los candidatos abiertos del 4 y 5 de diciembre, que tenían
 - Local (Node 22.23.5): `npm run check` → **142 pruebas, 141 OK, 0 fallos, 1 omitida** (la exclusiva de Windows). Playwright 1.56.0 con Chrome del sistema: `browser-e2e`, `local-launcher-browser`, `accounts-browser`, `online-browser`, `demo-search-browser` y `demo_browser` **OK**.
 - Al fusionar el PR de integración con *merge commit*, GitHub marca #45–#50 como fusionados.
 
-## 3. Otros PR abiertos
+## 2b. Verificación en dos pasos (rama `claude/mfa-sesiones`, apilada sobre la anterior, pendiente de fusión)
 
-- [#44](https://github.com/medinacaj/digi-condominio/pull/44): plantilla `.md` de actualizaciones para Codex; **duplica** la `.yml` que ya entró con #43. Recomendación: cerrar.
-- [#41](https://github.com/medinacaj/digi-condominio/pull/41), [#26](https://github.com/medinacaj/digi-condominio/pull/26) y [#27](https://github.com/medinacaj/digi-condominio/pull/27): documentación de noviembre, 97–100 commits por detrás de `main` (#26 con conflictos). Revisar si siguen vigentes antes de actualizarlos o cerrarlos.
+- TOTP sin dependencias, 10 códigos de recuperación, inicio de sesión en dos pasos con desafío limitado, anti-repetición, cierre de otras sesiones, pantalla «Seguridad» y política opcional `DIGI_REQUIRE_ADMIN_MFA` para administradores. Esquema SQLite **v12**. Detalle y límites en [docs/VERIFICACION_DOS_PASOS.md](docs/VERIFICACION_DOS_PASOS.md).
+- Local: `npm run check` → **150 pruebas, 149 OK, 0 fallos, 1 omitida** (Windows), incluidas 8 nuevas de MFA; `tests/mfa-browser.py` y los 5 recorridos anteriores OK. Se añade `mfa-browser.py` al job `browser-e2e`.
+- Avanza #13, sin cerrarlo: falta cifrar el secreto TOTP con una clave del entorno, código QR, passkeys, cierre por inactividad y la revisión independiente.
+
+## 3. Otros PR
+
+- 13-12, con autorización del propietario: cerrados #44 (duplicaba la plantilla de #43), #41 (continuidad ya cubierta por `AGENTS.md`), #26 (README ya cubierto por #40) y #27 (paleta ya aplicada por #30; el nombre es Digi Condominio). La corrección pendiente de #26 está en [#52](https://github.com/medinacaj/digi-condominio/pull/52) (`SECURITY.md` decía «privado»).
 
 ## 4. Bloqueos y decisiones del propietario
 
@@ -42,9 +47,9 @@ Reúne en un solo PR los candidatos abiertos del 4 y 5 de diciembre, que tenían
 
 ## 5. Siguiente acción concreta
 
-1. CI del PR de integración en verde → decisión del propietario de fusionarlo.
-2. Decidir sobre #44, #41, #26 y #27.
-3. Brechas técnicas: MFA y política de sesiones (#13), adjuntos privados (#15), accesibilidad y regresión visual (#12), auditoría (#39), y una prueba explícita de que restaurar un respaldo conserva el aislamiento de cuentas.
+1. El propietario fusiona #51 (con *merge commit*), #52 y luego el PR de MFA.
+2. Al desplegar el piloto con clientes reales: `DIGI_REQUIRE_ADMIN_MFA=1`.
+3. Brechas técnicas: cifrado del secreto TOTP y resto de #13, adjuntos privados (#15), accesibilidad y regresión visual (#12), auditoría (#39), y una prueba explícita de que restaurar un respaldo conserva el aislamiento de cuentas.
 
 **No** declarar software de producción, cumplimiento jurídico ni pruebas no ejecutadas.
 

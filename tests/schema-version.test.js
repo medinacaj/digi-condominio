@@ -4,7 +4,7 @@ import { mkdtempSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { Store } from '../server/store.js';
+import { Store, STORE_SCHEMA_VERSION } from '../server/store.js';
 import { sqliteTempCleanup } from './helpers/sqlite-fixture.js';
 
 test('versiona una base existente sin eliminar unidades, cuotas ni incidencias',t=>{
@@ -18,7 +18,7 @@ test('versiona una base existente sin eliminar unidades, cuotas ni incidencias',
   s.addIncident(admin,c,{title:'Prueba de persistencia',detail:'Sin pérdida de reportes',category:'other'});
   s.db.exec('DROP TABLE invitations; DROP TABLE password_reset_tokens; DROP TABLE password_reset_requests; DROP TABLE identity_audit_events; DROP TABLE account_subscriptions; DROP TABLE subscription_events; PRAGMA user_version=4');s.close();
   s=cleanup.track(new Store(file));
-  assert.equal(s.db.prepare('PRAGMA user_version').get().user_version,11);
+  assert.equal(s.db.prepare('PRAGMA user_version').get().user_version,STORE_SCHEMA_VERSION);
   assert.equal(s.overview(admin,c).units[0].balanceMinor,4000);
   assert.equal(s.incidentsFor(admin,c).length,1);
   assert.equal(s.db.prepare("SELECT COUNT(*) n FROM unit_notifications").get().n,0);

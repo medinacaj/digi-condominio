@@ -34,8 +34,13 @@ async function body(req){
 }
 export function createApp(store,options={}){
   const security=webSecurity(options);
-  const {identity=null,subscriptions=null}=options;
+  const {identity=null,subscriptions=null,requireAdminMfa=false}=options;
   const attempts=new Map();
+  const startSession=(req,res,session)=>{
+    const previous=security.token(req);if(previous)store.logout(previous);
+    security.setSession(res,session.token,session.expires);
+    return send(res,200,security.hosted?{user:session.user,expires:session.expires,csrfToken:security.csrf(session.token)}:session);
+  };
   const server=createServer(async(req,res)=>{
     headers(res);
     try{
@@ -56,10 +61,16 @@ export function createApp(store,options={}){
         if(a.n>=8)throw new Problem(429,'Demasiados intentos, intente más tarde');
         const session=store.authenticate(data.email,data.password);
         if(!session){a.n++;attempts.set(key,a);throw new Problem(401,'Credenciales no válidas');}
+        // A correct password with MFA pending keeps the identity throttle: the second factor has its own limit.
+        if(session.mfaRequired)return send(res,200,{mfaRequired:true,challenge:session.challenge});
         attempts.delete(key);
-        const previous=security.token(req);if(previous)store.logout(previous);
-        security.setSession(res,session.token,session.expires);
-        return send(res,200,security.hosted?{user:session.user,expires:session.expires,csrfToken:security.csrf(session.token)}:session);
+        return startSession(req,res,session);
+      }
+      if(pathname==='/api/login/mfa' && req.method==='POST'){
+        const data=await body(req);
+        const session=store.completeMfaLogin(data.challenge,data.code);
+        if(!session)throw new Problem(401,'Código no válido');
+        return startSession(req,res,session);
       }
       if(req.method==='POST'&&['/api/password-reset/request','/api/password-reset/complete','/api/invitations/accept'].includes(pathname)){
         if(!identity)throw new Problem(503,'El servicio de correo e identidad no está configurado');
@@ -75,8 +86,21 @@ export function createApp(store,options={}){
         const token=security.token(req);const user=store.session(token);
         if(!user)throw new Problem(401,'Sesión requerida');
         security.requireCsrf(req,token);
-        if(pathname==='/api/session' && req.method==='GET')return send(res,200,{user,...(security.hosted?{csrfToken:security.csrf(token)}:{})});
+        const mfaRequiredNow=requireAdminMfa&&!store.mfaEnabled(user.id)&&store.isAdministrator(user.id);
+        if(pathname==='/api/session' && req.method==='GET')return send(res,200,{user,mfa:{...store.mfaStatus(user.id),required:mfaRequiredNow},...(security.hosted?{csrfToken:security.csrf(token)}:{})});
         if(pathname==='/api/logout' && req.method==='POST'){store.logout(token);security.clearSession(res);return send(res,200,{ok:true});}
+        if(pathname.startsWith('/api/mfa/')){
+          if(req.method!=='POST')throw new Problem(405,'Método no permitido');
+          const data=await body(req);
+          if(pathname==='/api/mfa/setup')return send(res,200,store.beginMfaSetup(user.id,data.password));
+          if(pathname==='/api/mfa/enable')return send(res,200,store.enableMfa(user.id,data.code,token));
+          if(pathname==='/api/mfa/disable')return send(res,200,store.disableMfa(user.id,data.password,data.code,token));
+          if(pathname==='/api/mfa/recovery-codes')return send(res,200,store.regenerateRecoveryCodes(user.id,data.password,data.code));
+          throw new Problem(404,'Ruta no encontrada');
+        }
+        if(pathname==='/api/sessions/revoke-others' && req.method==='POST')return send(res,200,{revoked:store.revokeOtherSessions(user.id,token)});
+        // Policy: administrators can read, but cannot change data until they enable MFA.
+        if(mfaRequiredNow&&req.method!=='GET')throw new Problem(403,'Activa la verificación en dos pasos para administrar');
         if(pathname==='/api/accounts' && req.method==='GET')return send(res,200,{accounts:store.accountsFor(user.id)});
         const invitationMatch=/^\/api\/accounts\/([a-zA-Z0-9-]{36})\/invitations$/.exec(pathname);
         if(invitationMatch){

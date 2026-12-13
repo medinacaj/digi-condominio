@@ -33,6 +33,7 @@ No pegar claves en el chat, issues, Dockerfile o Git. No cambiar la visibilidad 
 | `DIGI_HOST` | `0.0.0.0` dentro del contenedor; por defecto loopback fuera de él |
 | `PORT` | Puerto HTTP interno; el borde publica HTTPS |
 | `DIGI_TRUST_PROXY` | `1` solo detrás de un proxy que controle X-Forwarded-Proto y sin backend HTTP públicamente expuesto |
+| `DIGI_REQUIRE_ADMIN_MFA` | `1` para exigir verificación en dos pasos a administradores de cuenta o de condominio antes de cualquier cambio (recomendado antes de recibir clientes reales; ver `docs/VERIFICACION_DOS_PASOS.md`) |
 | `DIGI_MAIL_API_KEY` | Credencial del proveedor Resend, ingresada como secreto |
 | `DIGI_MAIL_FROM` | Dirección remitente verificada por el proveedor |
 | `DIGI_ADMIN_EMAIL`, `DIGI_ADMIN_PASSWORD`, `DIGI_COMMUNITY_NAME` | Inicialización privada, solo para una base vacía |
