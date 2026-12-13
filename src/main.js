@@ -1,5 +1,5 @@
 import { communities, initialAnnouncements } from './demo-data.js';
-import { renderPage } from './ui.js';
+import { renderCommunityOverview, renderPage, renderRecordResults } from './ui.js';
 
 const app = document.getElementById('app');
 const state = {
@@ -10,9 +10,21 @@ const state = {
   modal: false,
   announcements: initialAnnouncements.map((item) => ({ ...item })),
 };
-let lastFocus = null;
+const mobile = window.matchMedia('(max-width:750px)');
 
 function paint() { app.innerHTML = renderPage(state); }
+function closeOverlay(which) {
+  state[which] = false;
+  paint();
+  const selector = which === 'modal' ? '[data-action="new-announcement"]'
+    : mobile.matches ? '.mobile-menu' : '.sidebar [aria-current="page"]';
+  app.querySelector(selector)?.focus({ preventScroll: true });
+}
+
+mobile.addEventListener('change', () => {
+  if (!mobile.matches && state.sidebarOpen) closeOverlay('sidebarOpen');
+});
+
 function navigate(page) {
   state.page = page;
   state.query = '';
@@ -29,18 +41,17 @@ app.addEventListener('click', (event) => {
   if (community) { state.communityId = community.dataset.community; navigate('dashboard'); return; }
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action === 'new-announcement') {
-    lastFocus = document.activeElement;
     state.modal = true;
     paint();
     document.querySelector('[name="title"]')?.focus();
   }
-  if (action === 'close-modal') {
-    state.modal = false;
+  if (action === 'close-modal') closeOverlay('modal');
+  if (action === 'menu-open' && mobile.matches) {
+    state.sidebarOpen = true;
     paint();
-    if (lastFocus?.isConnected) lastFocus.focus();
+    app.querySelector('.mobile-menu-close')?.focus();
   }
-  if (action === 'menu-open') { state.sidebarOpen = true; paint(); }
-  if (action === 'menu-close') { state.sidebarOpen = false; paint(); }
+  if (action === 'menu-close') closeOverlay('sidebarOpen');
 });
 
 app.addEventListener('change', (event) => {
@@ -48,17 +59,31 @@ app.addEventListener('change', (event) => {
   const selected = event.target.value;
   if (selected !== 'all' && !communities.some((item) => item.id === selected)) return;
   state.communityId = selected;
-  paint();
+  if (updateRecordResults()) return;
+  const overview = document.getElementById('community-filter-results');
+  const content = renderCommunityOverview(state);
+  if (overview && content !== null) overview.innerHTML = content;
 });
 
-app.addEventListener('input', (event) => {
-  if (event.target.id !== 'record-search') return;
-  const position = event.target.selectionStart;
+function updateRecordResults() {
+  const next = renderRecordResults(state);
+  if (!next) return false;
+  const results = document.getElementById('record-results');
+  const status = document.getElementById('record-result-count');
+  if (!results || !status) return false;
+  results.innerHTML = next.content;
+  if (status.textContent !== next.count) status.textContent = next.count;
+  return true;
+}
+
+function filterRecords(event) {
+  if (event.target.id !== 'record-search' || event.isComposing || state.query === event.target.value) return;
   state.query = event.target.value;
-  paint();
-  const search = document.getElementById('record-search');
-  if (search) { search.focus(); search.setSelectionRange(position, position); }
-});
+  updateRecordResults();
+}
+
+app.addEventListener('input', filterRecords);
+app.addEventListener('compositionend', filterRecords);
 
 app.addEventListener('submit', (event) => {
   if (event.target.id !== 'announcement-form') return;
@@ -79,13 +104,22 @@ app.addEventListener('submit', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && state.modal) { state.modal = false; paint(); if (lastFocus?.isConnected) lastFocus.focus(); }
-  if (event.key === 'Escape' && state.sidebarOpen) { state.sidebarOpen = false; paint(); }
-  if (event.key === 'Tab' && state.modal) {
-    const buttons = Array.from(document.querySelectorAll('.modal button, .modal input, .modal select, .modal textarea')).filter((el) => !el.disabled);
-    const first = buttons[0]; const last = buttons[buttons.length - 1];
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  const overlay = state.modal ? 'modal' : state.sidebarOpen ? 'sidebarOpen' : null;
+  if (!overlay) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeOverlay(overlay);
+  }
+  if (event.key === 'Tab') {
+    const container = app.querySelector(overlay === 'modal' ? '.modal' : '#demo-sidebar');
+    const controls = container?.querySelectorAll(':is(button,input,select,textarea):not(:disabled)');
+    const first = controls?.[0];
+    const last = controls?.[controls.length - 1];
+    const outside = !container?.contains(document.activeElement);
+    if (event.shiftKey ? outside || document.activeElement === first : outside || document.activeElement === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
   }
 });
 

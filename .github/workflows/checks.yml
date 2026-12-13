@@ -46,6 +46,7 @@ jobs:
           python tests/local-launcher-browser.py
           python tests/accounts-browser.py
           python tests/online-browser.py
+          python tests/demo-search-browser.py
       - name: Guardar vistas del directorio con datos sintéticos
         uses: actions/upload-artifact@v4
         if: success()

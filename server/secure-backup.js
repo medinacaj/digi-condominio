@@ -4,6 +4,7 @@ import { randomBytes, scryptSync, createCipheriv, createDecipheriv } from 'node:
 import { openSync, closeSync, fstatSync, readSync, constants, writeFileSync, mkdirSync, mkdtempSync, existsSync, linkSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { STORE_SCHEMA_VERSION } from './store.js';
 
 const HEADER=Buffer.from('DGCB1');
 const MAX_SIZE=100*1024*1024; // Explicit limit: this implementation buffers the file in memory.
@@ -57,8 +58,15 @@ export function decryptSqlite(bytes,passphrase){
 }
 function integrity(location){
   const db=new DatabaseSync(location,{readOnly:true});
-  try{if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw new Error('integrity_check no superado');}
-  finally{db.close();}
+  try{
+    if(db.prepare('PRAGMA user_version').get().user_version>STORE_SCHEMA_VERSION)
+      throw new Error('El respaldo pertenece a una versión más reciente de Digi-Condominio. Use una versión compatible para restaurarlo.');
+    if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw new Error('integrity_check no superado');
+    // SQLite's structural check does not validate foreign-key relationships.
+    // Stop on the first problem without exposing table names or record IDs.
+    if(db.prepare('PRAGMA foreign_key_check').get())
+      throw new Error('El respaldo contiene relaciones entre registros inválidas. Revise la base en un entorno aislado.');
+  }finally{db.close();}
 }
 export async function createEncryptedBackup(store,destination,passphrase){
   destination=resolve(destination);

@@ -1,6 +1,77 @@
-# Estado verificado — 29 de noviembre de 2026
+# Estado verificado — 13 de diciembre de 2026
 
-## Actualización 29-11-2026 — integración del piloto SaaS
+**Repositorio:** [medinacaj/digi-condominio](https://github.com/medinacaj/digi-condominio). Público por decisión del propietario para conservar la demo sintética en GitHub Pages (#8, #40). Sin despliegue productivo ni datos reales.
+Fuentes de verdad: `main`, PR/issues/CI en GitHub y este archivo. Leer también `AGENTS.md`.
+Se distingue siempre **implementado → probado localmente → CI remoto → integrado en `main` → desplegado**.
+
+## 1. Lo que está en `main`
+
+`main` = `b769305`: v0.7.0 + identidad residencial (#30) + respaldo acotado (#38) + demo pública (#40) + **piloto SaaS integrado por #42** (`2a25396`, incluye #24 y #32–#37, la corrección de inscripción por UUID `f4ae0f7`, la matriz de aislamiento entre clientes y la corrección de Windows `c6f4f91`) + formulario de actualizaciones para Codex (#43).
+CI de `main` en `b769305`: `verify`, `windows-local`, `browser-e2e` y `container-pilot` **success**. CI de #42 (run [46225357716](https://github.com/medinacaj/digi-condominio/actions/runs/46225357716)): 4/4 success.
+Los PR #24 y #32–#37 están cerrados: su contenido entró con #42. No volver a fusionarlos. Issue #25 cerrado el 13-12 con esa evidencia.
+
+## 2. Integración del 13-12-2026 (rama `claude/project-thread-g7pdck`, pendiente de fusión)
+
+Reúne en un solo PR los candidatos abiertos del 4 y 5 de diciembre, que tenían CI 4/4 en verde por separado pero chocaban entre sí en `src/styles.css`, `ESTADO_ACTUAL.md` y `DECISIONES_Y_CAMBIOS.md`:
+
+| PR | Contenido |
+|---|---|
+| [#49](https://github.com/medinacaj/digi-condominio/pull/49) | Respaldo y restauración rechazan bases con relaciones inválidas (`PRAGMA foreign_key_check`) |
+| [#50](https://github.com/medinacaj/digi-condominio/pull/50) (sobre #49) | La restauración rechaza esquemas más recientes; `STORE_SCHEMA_VERSION=11` compartido entre `Store` y respaldo |
+| [#45](https://github.com/medinacaj/digi-condominio/pull/45) | Demo: foco de teclado del menú móvil y del diálogo; el generador empaqueta la marca SVG |
+| [#46](https://github.com/medinacaj/digi-condominio/pull/46) | Demo: la búsqueda conserva el campo y anuncia el número de resultados |
+| [#47](https://github.com/medinacaj/digi-condominio/pull/47) (sobre #46) | Demo: el filtro de comunidad actualiza Resumen y Comunidades sin perder el foco |
+| [#48](https://github.com/medinacaj/digi-condominio/pull/48) | Piloto conectado: búsqueda estable con composición de teclado, sin tildes ni mayúsculas |
+
+- Conflictos resueltos conservando ambos lados (solo eran adiciones al final de cada archivo). Revisado a mano que `src/main.js` combina bien #45 (`closeOverlay`) con #46/#47 (actualización parcial de resultados).
+- `tests/demo-search-browser.py` (de #46/#47) no lo ejecutaba ningún job de CI; se añade al job `browser-e2e`.
+- Local (Node 22.23.5): `npm run check` → **142 pruebas, 141 OK, 0 fallos, 1 omitida** (la exclusiva de Windows). Playwright 1.56.0 con Chrome del sistema: `browser-e2e`, `local-launcher-browser`, `accounts-browser`, `online-browser`, `demo-search-browser` y `demo_browser` **OK**.
+- Al fusionar el PR de integración con *merge commit*, GitHub marca #45–#50 como fusionados.
+
+## 3. Otros PR abiertos
+
+- [#44](https://github.com/medinacaj/digi-condominio/pull/44): plantilla `.md` de actualizaciones para Codex; **duplica** la `.yml` que ya entró con #43. Recomendación: cerrar.
+- [#41](https://github.com/medinacaj/digi-condominio/pull/41), [#26](https://github.com/medinacaj/digi-condominio/pull/26) y [#27](https://github.com/medinacaj/digi-condominio/pull/27): documentación de noviembre, 97–100 commits por detrás de `main` (#26 con conflictos). Revisar si siguen vigentes antes de actualizarlos o cerrarlos.
+
+## 4. Bloqueos y decisiones del propietario
+
+1. **Protección de `main` (#8):** sin protección; solo el propietario puede activarla en Settings.
+2. **Pagos reales (`docs/PAGOS_REALES.md`):** pasarela, país, moneda y precios sin definir.
+3. **Jurisdicción, privacidad y marca (#2, #3).** El propietario aclaró el 29-11 que el producto es Digi Condominio; «URBIORA» es una denominación histórica.
+4. **Hosting y correo del piloto HTTPS:** sin proveedor ni correo real.
+
+## 5. Siguiente acción concreta
+
+1. CI del PR de integración en verde → decisión del propietario de fusionarlo.
+2. Decidir sobre #44, #41, #26 y #27.
+3. Brechas técnicas: MFA y política de sesiones (#13), adjuntos privados (#15), accesibilidad y regresión visual (#12), auditoría (#39), y una prueba explícita de que restaurar un respaldo conserva el aislamiento de cuentas.
+
+**No** declarar software de producción, cumplimiento jurídico ni pruebas no ejecutadas.
+
+---
+
+## Histórico: actualizaciones de los PR integrados (04-12 y 05-12-2026)
+
+### Actualización 04-12-2026 — teclado y navegación de la demo sintética
+
+- #39 / #12: la navegación móvil cerrada no participa en tabulación; al abrir se enfoca «Cerrar navegación» y la página de fondo queda inactiva. Escape y la acción de cierre devuelven el foco al botón. El diálogo de nuevo comunicado también devuelve el foco al control vigente tras repintar.
+- El generador de demo incluye la marca oficial ya versionada, antes omitida (SVG 404 en el artefacto generado). Chromium navegó por HTTP en un subdirectorio a 320/390/768/1440 px; prueba de regresión invocada desde el control de navegador actual.
+- Candidato en rama, no fusionado ni publicado. No cambia la rama Pages, el modo conectado, los permisos ni los datos. Siguiente acción: revisión y CI del PR; luego, solo con la autorización correspondiente, revisar el artefacto de Pages.
+
+### Actualización 04-12-2026 — búsqueda estable de la demo (#39)
+
+- La búsqueda de Unidades, Finanzas, Comunicados y Documentos ahora conserva el campo y el foco mientras actualiza únicamente los resultados. No filtra texto provisional durante una composición de teclado. El contador visible y anunciado se calcula con la misma lista filtrada y también considera la comunidad seleccionada.
+- Se reprodujo el reemplazo de la página en la versión anterior. En Chromium por HTTP sobre el artefacto de demo, pasaron 320/390/768/1440 px, con resultados cero/uno/varios y composición simulada. `npm run check`: 138 aprobadas, 1 omitida (Windows).
+- Independiente de #45. Candidato sin integrar ni publicar. Siguiente acción: revisión humana y CI; queda sin comprobar la locución con lector de pantalla físico.
+
+### 05-12-2026 — Búsqueda del piloto conectado (#39 / #12)
+
+- El buscador privado conserva el foco y no oculta registros mientras el teclado está componiendo texto. Al confirmar filtra por coincidencia parcial, sin depender de mayúsculas, tildes vocálicas ni espacios exteriores. «ñ» conserva su identidad. Unidades distingue colección vacía de búsqueda sin coincidencias.
+- Reproducción confirmada antes de corregir; navegador Chromium con API y SQLite temporales a 390 y 1440 px, y `npm run check`: 138 aprobadas, una omitida (Windows). No usa registros reales ni modifica la demo. Candidato sin integrar ni publicar; sigue CI y revisión.
+
+## Histórico: estado del 29-11-2026 (superado por la sección 1)
+
+### Actualización 29-11-2026 — integración del piloto SaaS
 
 - El propietario autorizó integrar el PR #42 y conservar el proyecto como Digi Condominio. GitHub confirmó la fusión `2a25396843ebb3d7cba901965717699f62f044ce` de HEAD `c7cca629653f0ada95c5ca84ee6f92391a730abb`, con CI 46225357716: verify, windows-local, browser-e2e y container-pilot success. El stack #24 y #32–#37 quedó integrado por merge; no volver a fusionarlo. Los estados anteriores del stack se conservan como históricos.
 - No se ejecutaron nuevas pruebas locales, ni se verificó CI del commit de fusión, ni se desplegó el piloto. La demo sintética `demo/github-pages` no se modificó. No autoriza correo, cobros ni datos reales.
@@ -13,14 +84,14 @@ Fuentes de verdad: `main`, PR/issues/CI en GitHub y este archivo. Leer también 
 
 Se distingue siempre **implementado → probado localmente → CI remoto → integrado en `main` → desplegado**.
 
-## 1. Lo que está en `main` (integrado)
+### 1. Lo que está en `main` (integrado)
 
 `main` = `6d0578c`: v0.7.0 + identidad residencial (#30) + respaldo acotado y atómico (#38) + aclaración de demo pública (#40).
 CI de `main`: run [43688207906](https://github.com/medinacaj/digi-condominio/actions/runs/43688207906) **success** (push).
 Pruebas locales de `main` el 29-11-2026: **44/44** (Node 22.23.5).
 Demo Pages: despliegue [45838923422](https://github.com/medinacaj/digi-condominio/actions/runs/45838923422) **success** el 26-11-2026, desde `demo/github-pages`, datos sintéticos.
 
-## 2. Lo implementado que **no** está en `main` (stack de PR apilados, sin fusionar)
+### 2. Lo implementado que **no** está en `main` (stack de PR apilados, sin fusionar)
 
 Cada PR tiene como base el anterior; ninguno está fusionado. #24 es borrador y declara «No fusionar como entrega productiva».
 CI = jobs del workflow en el SHA indicado (en #24: windows-local, verify, browser-e2e y container-pilot).
@@ -38,7 +109,7 @@ CI = jobs del workflow en el SHA indicado (en #24: windows-local, verify, browse
 Independientes y abiertos: [#41](https://github.com/medinacaj/digi-condominio/pull/41) (README de continuidad, CI success, sin conflictos), #26 y #27 (docs de Pages y marca, anteriores a #29/#30/#40: revisar si siguen vigentes).
 La suscripción es **configuración asistida**; no hay cobros, pasarela ni correo real verificado.
 
-## 3. Verificación de integración de esta sesión (local y CI del PR [#42](https://github.com/medinacaj/digi-condominio/pull/42))
+### 3. Verificación de integración de esta sesión (local y CI del PR [#42](https://github.com/medinacaj/digi-condominio/pull/42))
 
 Rama `claude/digi-condominio-resume-c043r1` = `main` `6d0578c` + merge del tip del stack (`69fbdf0`, incluye #24 y #32–#37) + commit `f4ae0f7`.
 - `git merge-tree`: sin conflictos textuales con `main` (que avanzó con #30, #38, #40 después de crearse el stack).
@@ -48,13 +119,13 @@ Rama `claude/digi-condominio-resume-c043r1` = `main` `6d0578c` + merge del tip d
 - **Causa y corrección:** esa prueba llegó a `main` con #38 (que solo ejecuta CI Linux) sin el helper `sqliteTempCleanup` que #24 creó para Windows (issue #25). Ninguna rama lo detectaba por separado: solo aparece al integrarlas. Corregida en `c6f4f91`. **Re-ejecución de `windows-local` pendiente: no se declara verde hasta verlo en el PR.**
 - El merge sirve para verificar la integración; **no** autoriza ni sustituye revisar los 7 PR uno a uno.
 
-## 4. Cambio de esta sesión (commit `f4ae0f7`; implementado y probado localmente, no integrado)
+### 4. Cambio de esta sesión (commit `f4ae0f7`; implementado y probado localmente, no integrado)
 
 - **Defecto de seguridad corregido:** `changeAccountMember` permitía a un administrador de cuenta inscribir por UUID a cualquier usuario existente (incluso de otro cliente), sin invitación, y ver su correo y nombre; además distinguía UUID existente de inexistente. Ahora solo cambia o revoca miembros existentes con un 404 único; el alta de confianza es `enrollAccountMember` (solo `Store`, no HTTP).
 - **Matriz de aislamiento entre clientes** (`tests/tenant-isolation-matrix.test.js`, 9 casos) validada por mutación: ver [docs/AISLAMIENTO_CLIENTES.md](docs/AISLAMIENTO_CLIENTES.md), incluido un mutante equivalente (`reverseEntry`) que depende de una defensa en profundidad.
 - Aplica **sobre la cima del stack** (la matriz usa módulos de #32–#37), no sobre #24 aislado.
 
-## 5. Bloqueos y decisiones que corresponden al propietario
+### 5. Bloqueos y decisiones que corresponden al propietario
 
 1. **Autorizar la integración del stack** (orden #24 → #32 → … → #37) o indicar otra estrategia. El PR #42 ya da CI de Windows y contenedor sobre el conjunto; no debe fusionarse con `windows-local` en rojo.
 2. **Protección de `main` (#8):** `protected:false`; la integración disponible no tiene permiso de administración para reglas. Acción del propietario en Settings.
@@ -62,13 +133,15 @@ Rama `claude/digi-condominio-resume-c043r1` = `main` `6d0578c` + merge del tip d
 4. **Jurisdicción, privacidad y marca (#2, #3):** sin decidir. `docs/REQUISITOS_SAAS.md` y el issue #23 se titulan «URBIORA», mientras el repositorio, el código y el issue #28 usan «DigiCondominio»; no se verificó si es un nombre anterior o un producto distinto y la marca sigue sin aprobarse.
 5. **Hosting y correo del piloto HTTPS:** sin proveedor ni correo real; solo verificado con correo sintético y TLS local de prueba.
 
-## 6. Siguiente acción concreta
+### 6. Siguiente acción concreta
 
 1. Confirmar en #42 que `windows-local` pasa tras `c6f4f91`. Si se integra el stack PR a PR en lugar de #42, aplicar también `f4ae0f7` y `c6f4f91` (la corrección de Windows solo es necesaria si #38 y #24 conviven).
 2. Siguiente brecha técnica del criterio SaaS: MFA y política de contraseñas/sesiones (#13), adjuntos privados (#15), accesibilidad y regresión visual (#12), y comprobar con una prueba explícita que restaurar un respaldo conserva el aislamiento de cuentas (esquema v4 del stack; hoy hay pruebas de respaldo, pero no se verificó ese cruce).
 3. Cerrar #25 solo cuando #24 esté integrado (su corrección de CI Windows vive allí); #39 sigue abierto: la matriz cubre solo su P1 de aislamiento.
 
 **No** declarar software de producción, cumplimiento jurídico ni pruebas no ejecutadas.
+
+---
 
 ---
 
