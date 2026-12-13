@@ -8,13 +8,13 @@
    - `DIGI_DB_PATH`: ruta de la base local (por defecto `.data/condominio.sqlite`).
    - `DIGI_BACKUP_PATH`: **nuevo** archivo terminado en `.dcb` en un directorio privado fuera del repositorio.
    - `DIGI_BACKUP_PASSPHRASE`: frase única y aleatoria de al menos **20 caracteres**. No pegarla en chats, scripts compartidos ni GitHub.
-2. Ejecute `npm run backup:secure`. El programa crea un snapshot consistente con `node:sqlite backup()`, comprueba `PRAGMA integrity_check`, cifra el contenido con AES-256-GCM y clave derivada por scrypt (`N=32768,r=8,p=1`). Incluye salt aleatorio de 16 bytes y nonce de 12 bytes por archivo; graba primero en un archivo temporal privado **en el mismo directorio del destino** y solo publica el archivo completo mediante un enlace duro que rechaza sobrescrituras, con permisos `0600` en sistemas compatibles.
+2. Ejecute `npm run backup:secure`. El programa crea un snapshot consistente con `node:sqlite backup()`, comprueba `PRAGMA integrity_check`, las relaciones y la versión del esquema, cifra el contenido con AES-256-GCM y clave derivada por scrypt (`N=32768,r=8,p=1`). Incluye salt aleatorio de 16 bytes y nonce de 12 bytes por archivo; graba primero en un archivo temporal privado **en el mismo directorio del destino** y solo publica el archivo completo mediante un enlace duro que rechaza sobrescrituras, con permisos `0600` en sistemas compatibles.
 3. Conserve el archivo cifrado y la frase de cifrado en lugares independientes bajo su control. Sin ella la recuperación no será viable.
 
 ## Restaurar sin sobrescribir
 
 1. Defina `DIGI_RESTORE_SOURCE` como el `.dcb`, `DIGI_RESTORE_PATH` como **base SQLite nueva** y `DIGI_BACKUP_PASSPHRASE` correcta.
-2. Ejecute `npm run restore:secure`. Verifica el tag criptográfico del archivo, reconoce la cabecera SQLite, crea un archivo privado temporal junto al destino, comprueba `integrity_check` y solo después enlaza el archivo como la ruta final. Un destino existente se rechaza.
+2. Ejecute `npm run restore:secure`. Verifica el tag criptográfico del archivo, reconoce la cabecera SQLite, crea un archivo privado temporal junto al destino, comprueba la versión del esquema, la integridad SQLite y las relaciones entre registros; solo después enlaza el archivo como la ruta final. Un destino existente se rechaza.
 3. Compruebe manualmente el contenido en una sesión local de pruebas. No dirija usuarios reales al archivo restaurado sin revisar permisos, consistencia, integraciones y el plan operativo.
 
 ## Límites explícitos
@@ -27,7 +27,7 @@
 
 ## Esquema SQLite
 
-Al abrir la base, `Store` consulta `PRAGMA user_version`. Una versión superior a `3` se rechaza sin intentar escribir. Los esquemas conocidos y creados por el propio proyecto que aún tienen versión `0` se completan mediante definiciones `CREATE TABLE/INDEX IF NOT EXISTS` dentro de una transacción y se anotan como `3` sin borrar filas.
+Al abrir la base, `Store` consulta `PRAGMA user_version`. La aplicación y la restauración comparten el máximo soportado (`11` en esta versión). La restauración no migra el archivo; rechaza un respaldo de una versión superior antes de crear el destino. Los esquemas anteriores compatibles se actualizan al abrir la base con `Store`; las bases antiguas sin separación por cuenta requieren la migración explícita de cuentas.
 
 **Esto es una protección y compatibilidad del esquema conocido, no un motor de migraciones general**. Cambios estructurales futuros deben requerir migraciones explícitas, respaldos, pruebas de transformación y rollback. No se garantiza poder importar SQLite de terceros ni versiones desconocidas.
 
