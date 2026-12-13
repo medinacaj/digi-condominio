@@ -41,7 +41,12 @@ function viewIdentity(){
 }
 const communityName=()=>state.communities.find(x=>x.id===state.selected)?.name??'Comunidad';
 const canWrite=()=>!state.loading&&!state.busy&&state.data?.role==='admin';
-const filtered=(items,fields)=>items.filter(x=>fields.some(f=>String(x[f]??'').toLocaleLowerCase('es').includes(state.query.toLocaleLowerCase('es'))));
+const searchKey=value=>String(value??'').toLocaleLowerCase('es').normalize('NFD')
+  .replace(/ñ/g,'ñ').replace(/\p{M}/gu,'').trim();
+const filtered=(items,fields)=>{
+  const query=searchKey(state.query);
+  return query?items.filter(x=>fields.some(f=>searchKey(x[f]).includes(query))):items;
+};
 const heading=()=>names[state.page];
 const actions=()=>{
   if(state.loading||state.busy||!state.data)return '';
@@ -60,7 +65,8 @@ function renderDashboard(data){
 }
 function renderUnits(data,small=false){
   const list=small?data.units.slice(0,5):filtered(data.units,['code','kind','resident']);
-  if(!list.length)return info('No hay unidades visibles.');
+  if(!list.length)return info(!small&&data.units.length&&state.query.trim()
+    ?'No hay unidades que coincidan con la búsqueda.':'No hay unidades visibles.');
   return `<div class="live-table-wrap"><table class="live-table"><thead><tr><th>Unidad</th><th>Tipo</th><th>Ocupante</th>${data.role==='committee'? '':'<th>Saldo</th>'}${data.role==='admin'&&!small?'<th>Propietario</th>':''}</tr></thead><tbody>${list.map(x=>`<tr><td><strong>${h(x.code)}</strong></td><td>${h(x.kind)}</td><td>${h(x.resident||'Sin información')}</td>${data.role==='committee'?'':`<td class="money">${money(x.balanceMinor)}</td>`}${data.role==='admin'&&!small?`<td><span class="owner-display">${h(state.members.find(m=>m.id===x.ownerUserId)?.displayName??'Sin asignar')}</span><button class="owner-link" data-unit-owner="${h(x.id)}">Cambiar</button></td>`:''}</tr>`).join('')}</tbody></table></div>`;
 }
 function renderReminderControls(data){
@@ -618,13 +624,15 @@ app.addEventListener('change',async event=>{
     const id=event.target.value;clearContext();state.selected=id;await refresh();
   }
 });
-app.addEventListener('input',event=>{
-  if(event.target.id!=='live-search'||state.loading||!state.data)return;
-  const selection=event.target.selectionStart;
+function filterLiveRecords(event){
+  if(event.target.id!=='live-search'||event.isComposing||state.loading||!state.data||state.query===event.target.value)return;
+  const view=app.querySelector('.live-view');
+  if(!view)return;
   state.query=event.target.value;
-  document.querySelector('.live-view').innerHTML=screenContent(state.data);
-  event.target.focus();event.target.setSelectionRange(selection,selection);
-});
+  view.innerHTML=screenContent(state.data);
+}
+app.addEventListener('input',filterLiveRecords);
+app.addEventListener('compositionend',filterLiveRecords);
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&state.modal){state.modal=null;state.error='';render();}
   else if(event.key==='Escape'&&state.menuOpen){state.menuOpen=false;render();}

@@ -152,3 +152,8 @@ El propietario autoriza explícitamente la integración acumulativa del PR #42, 
 - Se actualizan los registros y su contador juntos, dejando el campo, la selección, el menú y el filtro de comunidad en su lugar. La región `status` permanece montada y cambia solo si varía el conteo; se espera a `compositionend` para texto en composición.
 - Alternativa descartada: repintar y restaurar manualmente el foco, porque se destruye el nodo que mantiene selección y composición. No se cambian los criterios de búsqueda, datos, ni modo conectado.
 - Regresión reproducible desde la raíz: `python3 tests/demo-search-browser.py` (Chromium en PATH, o `DIGI_BROWSER_EXECUTABLE`). Chromium en cuatro anchos y `npm run check` aprobados localmente. Falta comprobar lector físico; sin integración ni despliegue.
+
+## 2026-12-05 — Búsqueda con composición en el piloto conectado (#39 / #12)
+
+- El buscador conectado descartaba resultados con texto aún provisional. Se conserva el campo y se difiere el filtrado hasta confirmar la composición; también se normalizan mayúsculas, marcas y espacios, sin confundir «ñ» con «n». En Unidades el mensaje diferencia buscar sin coincidencias de no tener unidades visibles.
+- Reproducción con una unidad sintética y API Node/SQLite local. El E2E regresivo verifica composición, foco, cero y coincidencia parcial con y sin acentos a 390 y 1440 px. `npm run check`: 138 aprobadas, una omitida en este entorno. Sin cambios de roles, API, datos ni despliegue; siguiente paso CI y revisión.
