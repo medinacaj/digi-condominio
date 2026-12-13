@@ -2,7 +2,7 @@
 
 Esta es una **política de trabajo**, no una afirmación de cumplimiento ni certificación.
 
-- Repositorio **privado**; no alterar visibilidad, despliegues ni otorgar acceso a terceros sin autorización.
+- Repositorio **público** para conservar la demo sintética de GitHub Pages (#8, #40). No alterar visibilidad, dominios, publicación ni otorgar acceso a terceros sin autorización. El código y la demo son públicos: datos reales, credenciales y cualquier backend productivo deben quedar fuera de ellos.
 - No subir `.env` reales, llaves, tokens, certificados, datos bancarios ni PII de residentes a GitHub.
 - Usar datos sintéticos para pruebas y demostraciones. Mantener entornos separados.
 - Requerir autorización por tenant y unidad en servidor/base de datos, denegando acceso no autorizado por defecto.
