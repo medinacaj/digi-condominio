@@ -145,3 +145,10 @@ El propietario autoriza explícitamente la integración acumulativa del PR #42, 
 |---|---|---|---|---|---|---|---|
 | DC-39-UI-01 | Teclado móvil y diálogos | El primer Tab de la demo entraba al menú oculto; al cerrar un diálogo se intentaba enfocar el nodo anterior | `src/main.js`, `src/ui.js`, `src/styles.css` | Ocultar al foco cuando está cerrado; fondo inactivo, retorno de foco y ciclo de Tab al abrir | Reproducción en 320 y Chromium HTTP aprobado en 320/390/768/1440 | Verificado en artefacto local | No se probó lector físico |
 | DC-39-UI-02 | Compatibilidad de demo por subruta | Generador no incluía la marca; Chromium registró 404 | `scripts/build-demo.py` | Copiar SVG ya versionado, sin dependencias externas | Artefacto servido por HTTP bajo `/demo/`; SVG cargado en los 4 anchos | Verificado en artefacto local | GitHub Pages sigue sin cambios |
+
+
+## 2026-12-04 — Búsqueda estable en el prototipo (#39)
+
+- Se actualizan los registros y su contador juntos, dejando el campo, la selección, el menú y el filtro de comunidad en su lugar. La región `status` permanece montada y cambia solo si varía el conteo; se espera a `compositionend` para texto en composición.
+- Alternativa descartada: repintar y restaurar manualmente el foco, porque se destruye el nodo que mantiene selección y composición. No se cambian los criterios de búsqueda, datos, ni modo conectado.
+- Regresión reproducible desde la raíz: `python3 tests/demo-search-browser.py` (Chromium en PATH, o `DIGI_BROWSER_EXECUTABLE`). Chromium en cuatro anchos y `npm run check` aprobados localmente. Falta comprobar lector físico; sin integración ni despliegue.

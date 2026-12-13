@@ -73,3 +73,7 @@ body{background:var(--dc-cream)}
   .mobile-menu{min-width:44px;min-height:44px}
   .mobile-menu-close{display:grid;place-items:center;align-self:flex-end;flex-shrink:0;min-width:44px;min-height:44px;border:1px solid #fff9;border-radius:9px;background:transparent;color:white}
 }
+
+/* Visible and announced on narrow screens without squeezing the search control. */
+#record-result-count{color:#4b5a73;font-size:12px;flex-shrink:0}
+@media(max-width:540px){.search-bar{align-items:stretch;flex-direction:column;gap:6px}}
