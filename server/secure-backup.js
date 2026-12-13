@@ -57,8 +57,13 @@ export function decryptSqlite(bytes,passphrase){
 }
 function integrity(location){
   const db=new DatabaseSync(location,{readOnly:true});
-  try{if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw new Error('integrity_check no superado');}
-  finally{db.close();}
+  try{
+    if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw new Error('integrity_check no superado');
+    // SQLite's structural check does not validate foreign-key relationships.
+    // Stop on the first problem without exposing table names or record IDs.
+    if(db.prepare('PRAGMA foreign_key_check').get())
+      throw new Error('El respaldo contiene relaciones entre registros inválidas. Revise la base en un entorno aislado.');
+  }finally{db.close();}
 }
 export async function createEncryptedBackup(store,destination,passphrase){
   destination=resolve(destination);
