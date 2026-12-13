@@ -24,12 +24,39 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as pw:
     serve = functools.partial(QuietHandler, directory=path)
     with ThreadingHTTPServer(("127.0.0.1", 0), serve) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        executable = os.environ.get("DIGI_BROWSER_EXECUTABLE") or shutil.which("google-chrome") or shutil.which("chromium")
-        browser = pw.chromium.launch(executable_path=executable, args=["--no-sandbox"])
+        engine = os.environ.get("DIGI_TEST_BROWSER", "chromium")
+        executable = os.environ.get("DIGI_BROWSER_EXECUTABLE")
+        if engine == "chromium":
+            executable = executable or shutil.which("google-chrome") or shutil.which("chromium")
+        browser = getattr(pw, engine).launch(executable_path=executable)
         try:
             for width in (320, 390, 768, 1440):
                 page = browser.new_page(viewport={"width": width, "height": 900})
                 page.goto(f"http://127.0.0.1:{server.server_port}/demo/")
+                select = page.get_by_role("combobox", name="Filtrar por comunidad")
+                for section in ("dashboard", "communities"):
+                    if section != "dashboard":
+                        if width <= 750:
+                            page.get_by_role("button", name="Abrir navegación").click()
+                        page.locator(".sidebar [data-nav='communities']").click()
+                    original = select.element_handle()
+                    select.focus()
+                    select.select_option("aurora")
+                    expect(select).to_be_focused(timeout=1000)
+                    assert original.evaluate("el => el === document.activeElement")
+                    if section == "dashboard":
+                        expect(page.locator(".stat-number").first).to_have_text("1")
+                        expect(page.get_by_text("Tendencia global de muestra", exact=True)).to_be_visible()
+                    else:
+                        expect(page.locator(".community-card")).to_have_count(1)
+                        expect(page.locator(".community-card")).to_contain_text("Residencial Aurora")
+                    select.select_option("all")
+                    assert original.evaluate("el => el === document.activeElement")
+                    if section == "dashboard":
+                        expect(page.locator(".stat-number").first).to_have_text("3")
+                    else:
+                        expect(page.locator(".community-card")).to_have_count(3)
+
                 search = page.get_by_role("textbox", name="Buscar registros")
                 status = page.get_by_role("status")
                 for section, selector, query in (
@@ -74,7 +101,7 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as pw:
                     select.select_option("all")
                     expect(status).to_have_text("1 resultado")
                 page.close()
-                print(f"Chromium {width}px: cuatro secciones, 0/1/múltiples, IME y selección preservadas")
+                print(f"{engine} {width}px: seis secciones: foco del filtro, 0/1/múltiples e IME")
         finally:
             browser.close()
             server.shutdown()
