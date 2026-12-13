@@ -64,3 +64,12 @@ body{background:var(--dc-cream)}
 .footer{color:#718A7A}
 @media(max-width:900px){.intro-row{padding:26px 24px;gap:20px}}
 @media(max-width:620px){.content{padding-top:18px}.intro-row{padding:24px 18px;border-radius:17px}.intro-row::before{opacity:.08;width:125px}.intro-row h1{font-size:28px}.brand-mark-image{width:42px;height:42px}}
+
+/* A closed mobile navigation must not be focusable merely because it is offscreen. */
+.mobile-menu-close{display:none}
+@media(max-width:750px){
+  .sidebar:not(.sidebar--open){visibility:hidden}
+  .sidebar.sidebar--open{overflow-y:auto}
+  .mobile-menu{min-width:44px;min-height:44px}
+  .mobile-menu-close{display:grid;place-items:center;align-self:flex-end;flex-shrink:0;min-width:44px;min-height:44px;border:1px solid #fff9;border-radius:9px;background:transparent;color:white}
+}

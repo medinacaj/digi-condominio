@@ -15,6 +15,7 @@ import shutil
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
+from demo_browser import check_demo
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = 43119
@@ -43,6 +44,7 @@ s.setMembership(id,community,'owner');s.close();'''
             browser_path=(shutil.which('google-chrome') or shutil.which('google-chrome-stable') or shutil.which('chromium')) if DIRECT else '/usr/bin/chromium'
             assert browser_path, 'El runner necesita Google Chrome o Chromium preinstalado'
             browser=pw.chromium.launch(executable_path=browser_path,headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+            check_demo(browser, direct=DIRECT)
             page=browser.new_page(viewport={'width':1440,'height':900},device_scale_factor=1)
             errors=[]
             page.on('pageerror',lambda err:errors.append(str(err)))
