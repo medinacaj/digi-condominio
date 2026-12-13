@@ -39,3 +39,7 @@
 .account-form input, .account-form select, .account-card select { width: 100%; max-width: 100%; padding: 10px; border: 1px solid #a2afbf; border-radius: 6px; font: inherit; background: white; color: #17243c; }
 .account-card .live-table-wrap { margin: 18px 0; }
 @media(max-width:600px) { .account-card { padding:16px; } .account-form { grid-template-columns: minmax(0,1fr); } .intro-actions .live-community-select { max-width:100%; } }
+
+/* Two-step verification: recovery codes and the manual-entry key must stay legible and copyable. */
+.mfa-codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:0;list-style:none}
+.mfa-codes code,.mfa-secret{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;letter-spacing:.04em;user-select:all;overflow-wrap:anywhere}

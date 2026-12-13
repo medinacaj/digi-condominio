@@ -8,5 +8,6 @@ export function hostedConfig(env=process.env){
   const host=env.DIGI_HOST??'127.0.0.1';
   if(!['127.0.0.1','0.0.0.0'].includes(host))throw new Error('DIGI_HOST no válido');
   if(env.DIGI_TRUST_PROXY!==undefined&&!['0','1'].includes(env.DIGI_TRUST_PROXY))throw new Error('DIGI_TRUST_PROXY debe ser 0 o 1');
-  return {publicOrigin:url.origin,location:env.DIGI_DB_PATH,port,host,trustProxy:env.DIGI_TRUST_PROXY==='1'};
+  if(env.DIGI_REQUIRE_ADMIN_MFA!==undefined&&!['0','1'].includes(env.DIGI_REQUIRE_ADMIN_MFA))throw new Error('DIGI_REQUIRE_ADMIN_MFA debe ser 0 o 1');
+  return {publicOrigin:url.origin,location:env.DIGI_DB_PATH,port,host,trustProxy:env.DIGI_TRUST_PROXY==='1',requireAdminMfa:env.DIGI_REQUIRE_ADMIN_MFA==='1'};
 }

@@ -3,8 +3,9 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { strictUtcDay, addUtcDays, utcToday } from './due-calendar.js';
+import { newTotpSecret, matchTotp, otpauthUri, newRecoveryCodes, recoveryHash, looksLikeRecoveryCode } from './mfa.js';
 
-export const STORE_SCHEMA_VERSION=11;
+export const STORE_SCHEMA_VERSION=12;
 export const roles = new Set(['admin', 'committee', 'owner']);
 const VALID = /^[a-z0-9-]{1,80}$/;
 const emailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,6 +35,9 @@ const verifyPassword = (password, saved) => {
   return timingSafeEqual(actual, Buffer.from(expected, 'hex'));
 };
 const fingerprint = (token) => createHash('sha256').update(token).digest('hex');
+const SESSION_MS = 8 * 60 * 60 * 1000;
+const MFA_CHALLENGE_MS = 5 * 60 * 1000;
+const MFA_MAX_ATTEMPTS = 5;
 const dateNow = () => new Date().toISOString();
 const rows = (statement, ...params) => statement.all(...params).map((row) => ({ ...row }));
 
@@ -174,6 +178,18 @@ export class Store {
       CREATE TABLE IF NOT EXISTS password_reset_requests (email_hash TEXT PRIMARY KEY,requested_at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS identity_audit_events (
         id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),action TEXT NOT NULL,created_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS user_mfa (
+        user_id TEXT PRIMARY KEY REFERENCES users(id),secret TEXT NOT NULL,enabled_at TEXT,
+        last_step INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS mfa_recovery_codes (
+        code_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),used_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS ix_mfa_recovery_user ON mfa_recovery_codes(user_id);
+      CREATE TABLE IF NOT EXISTS mfa_challenges (
+        token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),expires_at TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS account_subscriptions (
         account_id TEXT PRIMARY KEY REFERENCES accounts(id),plan TEXT NOT NULL,
@@ -337,10 +353,117 @@ export class Store {
     const dummy = 'scrypt$00000000000000000000000000000000$' + '0'.repeat(128);
     const valid = verifyPassword(password, u?.password_hash ?? dummy);
     if (!u || !valid) return null;
+    if (this.mfaEnabled(u.id)) {
+      // The password alone never yields a session for an MFA user: it yields a short, single-user challenge.
+      const challenge = randomBytes(32).toString('hex');
+      this.db.prepare('DELETE FROM mfa_challenges WHERE user_id=? OR expires_at<=?').run(u.id, dateNow());
+      this.db.prepare('INSERT INTO mfa_challenges VALUES (?,?,?,0)').run(fingerprint(challenge), u.id, new Date(Date.now() + MFA_CHALLENGE_MS).toISOString());
+      return { mfaRequired: true, challenge };
+    }
+    return this.createSession(u);
+  }
+  createSession(u) {
     const token = randomBytes(32).toString('hex');
-    const expires = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+    const expires = new Date(Date.now() + SESSION_MS).toISOString();
     this.db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(fingerprint(token), u.id, expires);
     return { token, user: { id: u.id, email: u.email, displayName: u.display_name }, expires };
+  }
+  identityAudit(userId, action) {
+    this.db.prepare('INSERT INTO identity_audit_events VALUES (?,?,?,?)').run(randomUUID(), userId, action, dateNow());
+  }
+  mfaEnabled(userId) { return !!this.db.prepare('SELECT 1 FROM user_mfa WHERE user_id=? AND enabled_at IS NOT NULL').get(userId); }
+  mfaStatus(userId) {
+    const row = this.db.prepare('SELECT enabled_at FROM user_mfa WHERE user_id=?').get(userId);
+    const remaining = this.db.prepare('SELECT COUNT(*) n FROM mfa_recovery_codes WHERE user_id=? AND used_at IS NULL').get(userId).n;
+    return { enabled: !!row?.enabled_at, enabledAt: row?.enabled_at ?? null, pendingSetup: !!row && !row.enabled_at, recoveryCodesRemaining: row?.enabled_at ? remaining : 0 };
+  }
+  requirePassword(userId, password) {
+    const u = this.db.prepare('SELECT password_hash FROM users WHERE id=?').get(userId);
+    if (typeof password !== 'string' || password.length > 128 || !u || !verifyPassword(password, u.password_hash)) throw new Problem(403, 'Contraseña actual incorrecta');
+  }
+  // Checks a TOTP code (with anti-replay) or consumes one recovery code. Must run inside a transaction.
+  consumeMfaCode(userId, code) {
+    const mfa = this.db.prepare('SELECT secret,last_step FROM user_mfa WHERE user_id=? AND enabled_at IS NOT NULL').get(userId);
+    if (!mfa || typeof code !== 'string' || code.length > 32) return false;
+    const step = matchTotp(mfa.secret, code.trim(), { lastStep: mfa.last_step });
+    if (step !== null) { this.db.prepare('UPDATE user_mfa SET last_step=? WHERE user_id=?').run(step, userId); return 'totp'; }
+    if (looksLikeRecoveryCode(code) && this.db.prepare('UPDATE mfa_recovery_codes SET used_at=? WHERE user_id=? AND code_hash=? AND used_at IS NULL').run(dateNow(), userId, recoveryHash(code)).changes) return 'recovery';
+    return false;
+  }
+  completeMfaLogin(challenge, code) {
+    if (typeof challenge !== 'string' || !/^[a-f0-9]{64}$/.test(challenge)) throw new Problem(401, 'Verificación vencida: vuelve a iniciar sesión');
+    return this.atomic(() => {
+      const row = this.db.prepare('SELECT user_id,attempts FROM mfa_challenges WHERE token_hash=? AND expires_at>?').get(fingerprint(challenge), dateNow());
+      if (!row) throw new Problem(401, 'Verificación vencida: vuelve a iniciar sesión');
+      const kind = this.consumeMfaCode(row.user_id, code);
+      if (!kind) {
+        if (row.attempts + 1 >= MFA_MAX_ATTEMPTS) this.db.prepare('DELETE FROM mfa_challenges WHERE token_hash=?').run(fingerprint(challenge));
+        else this.db.prepare('UPDATE mfa_challenges SET attempts=attempts+1 WHERE token_hash=?').run(fingerprint(challenge));
+        return null;
+      }
+      this.db.prepare('DELETE FROM mfa_challenges WHERE token_hash=?').run(fingerprint(challenge));
+      if (kind === 'recovery') this.identityAudit(row.user_id, 'mfa.recovery_code_used');
+      return this.createSession(this.db.prepare('SELECT * FROM users WHERE id=?').get(row.user_id));
+    });
+  }
+  beginMfaSetup(userId, password) {
+    this.requirePassword(userId, password);
+    if (this.mfaEnabled(userId)) throw new Problem(409, 'La verificación en dos pasos ya está activa');
+    const secret = newTotpSecret();
+    const email = this.db.prepare('SELECT email FROM users WHERE id=?').get(userId).email;
+    this.db.prepare('INSERT INTO user_mfa VALUES (?,?,NULL,0,?) ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret,last_step=0,created_at=excluded.created_at').run(userId, secret, dateNow());
+    return { secret, otpauthUri: otpauthUri(secret, email) };
+  }
+  // Enabling or disabling MFA ends every other session of the user; the current one stays.
+  enableMfa(userId, code, currentToken) {
+    return this.atomic(() => {
+      const pending = this.db.prepare('SELECT secret,last_step FROM user_mfa WHERE user_id=? AND enabled_at IS NULL').get(userId);
+      if (!pending) throw new Problem(409, 'Primero inicia la configuración');
+      const step = matchTotp(pending.secret, typeof code === 'string' ? code.trim() : '', { lastStep: pending.last_step });
+      if (step === null) throw new Problem(400, 'Código no válido. Revisa la hora del teléfono e inténtalo de nuevo');
+      this.db.prepare('UPDATE user_mfa SET enabled_at=?,last_step=? WHERE user_id=?').run(dateNow(), step, userId);
+      const codes = newRecoveryCodes();
+      this.db.prepare('DELETE FROM mfa_recovery_codes WHERE user_id=?').run(userId);
+      const insert = this.db.prepare('INSERT INTO mfa_recovery_codes VALUES (?,?,NULL)');
+      for (const value of codes) insert.run(recoveryHash(value), userId);
+      this.revokeOtherSessions(userId, currentToken);
+      this.identityAudit(userId, 'mfa.enabled');
+      return { recoveryCodes: codes };
+    });
+  }
+  disableMfa(userId, password, code, currentToken) {
+    this.requirePassword(userId, password);
+    return this.atomic(() => {
+      if (!this.mfaEnabled(userId)) throw new Problem(409, 'La verificación en dos pasos no está activa');
+      if (!this.consumeMfaCode(userId, code)) throw new Problem(400, 'Código no válido');
+      this.db.prepare('DELETE FROM mfa_recovery_codes WHERE user_id=?').run(userId);
+      this.db.prepare('DELETE FROM mfa_challenges WHERE user_id=?').run(userId);
+      this.db.prepare('DELETE FROM user_mfa WHERE user_id=?').run(userId);
+      this.revokeOtherSessions(userId, currentToken);
+      this.identityAudit(userId, 'mfa.disabled');
+      return { ok: true };
+    });
+  }
+  regenerateRecoveryCodes(userId, password, code) {
+    this.requirePassword(userId, password);
+    return this.atomic(() => {
+      if (!this.mfaEnabled(userId)) throw new Problem(409, 'La verificación en dos pasos no está activa');
+      if (!this.consumeMfaCode(userId, code)) throw new Problem(400, 'Código no válido');
+      const codes = newRecoveryCodes();
+      this.db.prepare('DELETE FROM mfa_recovery_codes WHERE user_id=?').run(userId);
+      const insert = this.db.prepare('INSERT INTO mfa_recovery_codes VALUES (?,?,NULL)');
+      for (const value of codes) insert.run(recoveryHash(value), userId);
+      this.identityAudit(userId, 'mfa.recovery_codes_regenerated');
+      return { recoveryCodes: codes };
+    });
+  }
+  revokeOtherSessions(userId, currentToken) {
+    const keep = typeof currentToken === 'string' && /^[a-f0-9]{64}$/.test(currentToken) ? fingerprint(currentToken) : '';
+    return this.db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(userId, keep).changes;
+  }
+  // Administrators of an account or a community: the population covered by the admin MFA policy.
+  isAdministrator(userId) {
+    return !!this.db.prepare("SELECT 1 FROM account_memberships WHERE user_id=? AND role='account_admin' UNION ALL SELECT 1 FROM memberships WHERE user_id=? AND role='admin' LIMIT 1").get(userId, userId);
   }
   session(token) {
     if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null;

@@ -166,3 +166,11 @@ El propietario autoriza explícitamente la integración acumulativa del PR #42, 
 - **Cambios propios:** resolución de conflictos (unión de adiciones); `tests/demo-search-browser.py` añadido al job `browser-e2e`, ya que ningún job lo ejecutaba; `ESTADO_ACTUAL.md` reescrito con el estado del 13-12 (el del 29-11 queda como histórico). Issue #25 cerrado con evidencia. #49 y #50 no tenían entrada aquí: el resumen está en la sección 2 de `ESTADO_ACTUAL.md`.
 - **Validación local:** `npm run check` 142 pruebas (141 OK, 0 fallos, 1 omitida de Windows); 6 recorridos Playwright OK. `windows-local` y `container-pilot`: pendientes del CI del PR.
 - **Recomendado, sin aplicar:** cerrar #44 (duplica la plantilla `.yml` de #43); revisar la vigencia de #41, #26 y #27.
+
+## 2026-12-13 — Verificación en dos pasos y sesiones (#13)
+
+- **Decisión:** el propietario aprobó empezar por MFA. Se implementa TOTP (RFC 6238) con `node:crypto`, con códigos de recuperación hasheados, login en dos pasos y una política opcional que exige MFA a administradores antes de cualquier escritura.
+- **Alternativas descartadas:** una librería TOTP externa (el proyecto no tiene dependencias de ejecución y el algoritmo es corto y tiene vectores oficiales); WebAuthn como primer factor adicional (requiere más superficie de UI y de pruebas; queda para después); activar la política por defecto (cortaría a los administradores de un piloto existente sin aviso).
+- **Impacto:** esquema SQLite v12 (solo tablas nuevas). `POST /api/login` puede responder `{mfaRequired, challenge}` en lugar de una sesión. Restaurar un respaldo v12 en una versión anterior queda bloqueado por #50.
+- **Validación:** vectores RFC 6238 y pruebas de anti-repetición, límite de intentos, caducidad, recuperación de un solo uso, cierre de sesiones, política para administradores y rutas HTTP; recorrido de navegador completo. 150 pruebas (149 OK, 1 omitida de Windows).
+- **Riesgo residual:** el secreto TOTP queda en claro en SQLite (ver `docs/VERIFICACION_DOS_PASOS.md`).

@@ -2,9 +2,9 @@ import { escapeHtml as h } from './domain.js';
 const app=document.getElementById('app');
 const money=(n)=>`UM ${(n/100).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const date=(v)=>new Date(v).toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'});
-const icons={dashboard:'▦',units:'⌂',directory:'▤',charges:'≡',payments:'▤',paymentReports:'◇',allocations:'◎',announcements:'◉',notifications:'✉',documents:'▣',audit:'◎',providers:'◇',expenses:'▥',incidents:'⚑',account:'⚙'};
-const names={dashboard:'Resumen',units:'Unidades',directory:'Directorio',charges:'Cuotas',payments:'Pagos',paymentReports:'Pagos informados',allocations:'Imputaciones',announcements:'Comunicados',notifications:'Notificaciones',documents:'Documentos',audit:'Auditoría',providers:'Proveedores',expenses:'Gastos',incidents:'Incidencias',account:'Gestión de cuenta'};
-const state={token:null,user:null,communities:[],selected:null,data:null,page:'dashboard',modal:null,busy:false,error:'',query:'',menuOpen:false,reverseTarget:null,incidentTarget:null,ownerTarget:null,personTarget:null,directoryUnit:null,directory:null,directoryBusy:false,members:[],accounts:[],accountId:null,accountData:null,loading:false,csrf:null,notice:"",identityFlow:null,identityLogin:false,subscription:null,quote:null,reminderPreview:null,communicationConsent:null,paymentReports:[],reportDecisionTarget:null,allocationsUnit:null,allocationData:null,allocationBusy:false};
+const icons={dashboard:'▦',units:'⌂',directory:'▤',charges:'≡',payments:'▤',paymentReports:'◇',allocations:'◎',announcements:'◉',notifications:'✉',documents:'▣',audit:'◎',providers:'◇',expenses:'▥',incidents:'⚑',account:'⚙',security:'⚿'};
+const names={dashboard:'Resumen',units:'Unidades',directory:'Directorio',charges:'Cuotas',payments:'Pagos',paymentReports:'Pagos informados',allocations:'Imputaciones',announcements:'Comunicados',notifications:'Notificaciones',documents:'Documentos',audit:'Auditoría',providers:'Proveedores',expenses:'Gastos',incidents:'Incidencias',account:'Gestión de cuenta',security:'Seguridad'};
+const state={token:null,user:null,communities:[],selected:null,data:null,page:'dashboard',modal:null,busy:false,error:'',query:'',menuOpen:false,reverseTarget:null,incidentTarget:null,ownerTarget:null,personTarget:null,directoryUnit:null,directory:null,directoryBusy:false,members:[],accounts:[],accountId:null,accountData:null,loading:false,csrf:null,notice:"",identityFlow:null,identityLogin:false,subscription:null,quote:null,reminderPreview:null,communicationConsent:null,paymentReports:[],reportDecisionTarget:null,allocationsUnit:null,allocationData:null,allocationBusy:false,mfaChallenge:null,mfa:null,mfaSetup:null,recoveryCodes:null};
 function takeIdentityFragment(){
   const fragment=new URLSearchParams(location.hash.slice(1));
   for(const type of ['reset','invite'])if(fragment.has(type)){
@@ -17,7 +17,7 @@ takeIdentityFragment();
 let generation=0;
 class ContextChanged extends Error {}
 const isAccountAdmin=()=>state.accounts.find(a=>a.id===state.accountId)?.role==='account_admin';
-function clearContext(){generation++;state.data=null;state.accountData=null;state.members=[];state.modal=null;state.query='';state.error='';state.notice='';state.subscription=null;state.quote=null;state.page='dashboard';state.menuOpen=false;state.reverseTarget=null;state.ownerTarget=null;state.incidentTarget=null;state.personTarget=null;state.directory=null;state.directoryUnit=null;state.directoryBusy=false;state.reminderPreview=null;state.communicationConsent=null;state.paymentReports=[];state.reportDecisionTarget=null;state.allocationsUnit=null;state.allocationData=null;state.allocationBusy=false;}
+function clearContext(){generation++;state.data=null;state.accountData=null;state.members=[];state.modal=null;state.query='';state.error='';state.notice='';state.subscription=null;state.quote=null;state.page='dashboard';state.menuOpen=false;state.reverseTarget=null;state.ownerTarget=null;state.incidentTarget=null;state.personTarget=null;state.directory=null;state.directoryUnit=null;state.directoryBusy=false;state.reminderPreview=null;state.communicationConsent=null;state.paymentReports=[];state.reportDecisionTarget=null;state.allocationsUnit=null;state.allocationData=null;state.allocationBusy=false;state.mfaSetup=null;state.recoveryCodes=null;}
 const base=()=>`/api/communities/${state.selected}`;
 async function request(path,method='GET',data){
   const token=state.token,revision=generation;
@@ -28,7 +28,11 @@ async function request(path,method='GET',data){
   return payload;
 }
 function info(text){return `<div class="live-empty">${h(text)}</div>`;}
+function viewMfaLogin(){
+  app.innerHTML=`<div class="login-shell"><main class="login-panel"><div class="login-mark">DC</div><p class="login-caption">VERIFICACIÓN EN DOS PASOS</p><h1>Ingresa tu código</h1><p>Abre tu aplicación de autenticación y escribe el código de 6 dígitos. Si no tienes el teléfono, usa uno de tus códigos de recuperación.</p><form id="mfa-login-form"><label for="mfa-code">Código</label><input id="mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="32" autofocus><button type="submit" class="primary-button" ${state.busy?'disabled':''}>${state.busy?'Verificando…':'Verificar'}</button></form>${state.error?`<p class="live-error" role="alert">${h(state.error)}</p>`:''}<button type="button" class="secondary-button" data-mfa-cancel="1">Volver</button><small>El código vence en 5 minutos. Tras 5 intentos fallidos debes iniciar sesión otra vez.</small></main></div>`;
+}
 function viewLogin(){
+  if(state.mfaChallenge)return viewMfaLogin();
   app.innerHTML=`<div class="login-shell"><div class="login-panel"><div class="login-mark">DC</div><p class="login-caption">ACCESO PRIVADO A TU COMUNIDAD</p><h1>Digi<span>Condominio</span></h1><p>Gestiona unidades, cuotas, pagos manuales y comunicaciones con acceso autenticado.</p><form id="login-form"><label for="email">Correo electrónico</label><input id="email" name="email" type="email" autocomplete="username" required maxlength="254" autofocus><label for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit" class="primary-button" ${state.busy?'disabled':''}>${state.busy?'Validando…':'Ingresar al espacio privado'}</button></form>${state.error?`<p class="live-error" role="alert">${h(state.error)}</p>`:''}${state.notice?`<p class="live-info" role="status">${h(state.notice)}</p>`:""}<button type="button" class="secondary-button" data-recovery="1">Olvidé mi contraseña</button><small>Acceso por invitación. Si todavía no tienes cuenta, consulta a tu administrador.</small></div><div class="login-art"><div class="login-tag">GESTIÓN CON TRAZABILIDAD</div><h2>Más claridad para cada comunidad.</h2><p>Información accesible según permisos y movimientos registrados con historial.</p><div class="login-graphic"><div><strong>01</strong><span>Comunidad</span></div><div><strong>02</strong><span>Unidades</span></div><div><strong>03</strong><span>Finanzas</span></div></div></div></div>`;
 }
 function viewIdentity(){
@@ -246,6 +250,23 @@ function renderAccount(){
   <h3>Miembros de la cuenta</h3><p>El alta de usuarios es asistida. Revocar una cuenta corta el acceso a todos sus condominios y conserva el historial.</p><div class="live-table-wrap"><table class="live-table"><thead><tr><th>Nombre</th><th>Correo</th><th>Permiso de cuenta</th></tr></thead><tbody>${d.members.map(m=>`<tr><td>${h(m.displayName)}</td><td>${h(m.email)}</td><td><select aria-label="Permiso de cuenta de ${h(m.email)}" data-account-member="${h(m.id)}" ${state.busy?'disabled':''}><option value="member" ${m.role==='member'?'selected':''}>Miembro</option><option value="account_admin" ${m.role==='account_admin'?'selected':''}>Administrador de cuenta</option><option value="revoke">Revocar acceso a cuenta</option></select></td></tr>`).join('')}</tbody></table></div>
   <h3>Auditoría de cuenta</h3><div class="live-table-wrap"><table class="live-table"><thead><tr><th>Acción</th><th>Actor</th><th>Fecha</th></tr></thead><tbody>${d.audit.map(e=>`<tr><td>${h(e.action)}</td><td>${h(e.actorName??e.actorUserId??e.userId??'')}</td><td>${date(e.createdAt)}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
+function renderSecurity(){
+  const m=state.mfa;
+  if(!m)return info('Cargando seguridad…');
+  const codes=state.recoveryCodes?`<div class="live-card"><h3>Códigos de recuperación</h3><p><strong>Guárdalos ahora en un lugar seguro.</strong> No se volverán a mostrar. Cada uno sirve una sola vez si pierdes el teléfono.</p><ul class="mfa-codes">${state.recoveryCodes.map(c=>`<li><code>${h(c)}</code></li>`).join('')}</ul><button class="secondary-button" data-mfa-codes-done="1">Ya los guardé</button></div>`:'';
+  const status=m.enabled?`<p><strong>Activa</strong> desde ${date(m.enabledAt)}. Te quedan ${m.recoveryCodesRemaining} códigos de recuperación.</p>`:`<p><strong>Inactiva.</strong> ${m.required?'Tu rol de administración la exige: hasta activarla solo puedes consultar.':'Recomendada para todos, obligatoria para administrar cuando el servidor lo exige.'}</p>`;
+  let body;
+  if(m.enabled)body=`<h3>Nuevos códigos de recuperación</h3><form id="mfa-recovery-form" class="account-form"><label>Contraseña actual<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label><label>Código actual o de recuperación<input name="code" required maxlength="32" autocomplete="one-time-code"></label><button class="secondary-button" ${state.busy?'disabled':''}>Generar códigos nuevos</button></form>
+  <h3>Desactivar</h3><form id="mfa-disable-form" class="account-form"><label>Contraseña actual<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label><label>Código actual o de recuperación<input name="code" required maxlength="32" autocomplete="one-time-code"></label><button class="secondary-button" ${state.busy?'disabled':''}>Desactivar verificación en dos pasos</button></form>`;
+  else if(state.mfaSetup)body=`<h3>Paso 2: vincula tu aplicación</h3><p>En tu aplicación de autenticación (por ejemplo, Google Authenticator, Microsoft Authenticator o Aegis) agrega una cuenta con esta clave:</p><p><code class="mfa-secret">${h(state.mfaSetup.secret.replace(/(.{4})/g,'$1 ').trim())}</code></p><p><a href="${h(state.mfaSetup.otpauthUri)}">Abrir en la aplicación de este dispositivo</a></p><form id="mfa-enable-form" class="account-form"><label>Código de 6 dígitos que muestra la aplicación<input name="code" inputmode="numeric" required maxlength="6" autocomplete="one-time-code"></label><button class="primary-button" ${state.busy?'disabled':''}>Activar</button></form>`;
+  else body=`<h3>Paso 1: confirma tu identidad</h3><form id="mfa-setup-form" class="account-form"><label>Contraseña actual<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label><button class="primary-button" ${state.busy?'disabled':''}>Configurar verificación en dos pasos</button></form>`;
+  return `${codes}<div class="live-card account-card"><h2>Verificación en dos pasos</h2>${status}${body}<h3>Sesiones</h3><p>Al activar o desactivar la verificación se cierran tus otras sesiones. También puedes cerrarlas ahora.</p><button class="secondary-button" data-revoke-sessions="1" ${state.busy?'disabled':''}>Cerrar mis otras sesiones</button></div>`;
+}
+async function loadSecurity(){
+  try{const session=await request('/api/session');state.mfa=session.mfa??null;}
+  catch(e){if(e instanceof ContextChanged)return;state.error=e.message;}
+  render();
+}
 function screenContent(data){
   const content={dashboard:renderDashboard,units:renderUnits,directory:renderDirectory,charges:renderCharges,payments:renderPayments,paymentReports:renderPaymentReports,allocations:renderAllocations,announcements:renderAnnouncements,notifications:renderNotifications,documents:renderDocuments,audit:renderAudit,providers:renderProviders,expenses:renderExpenses,incidents:renderIncidents};
   return (content[state.page]??renderDashboard)(data);
@@ -279,9 +300,9 @@ function modalHtml(){
 function render(){
   if(state.identityFlow&&!state.identityLogin)return viewIdentity();
   if(!state.token)return viewLogin();
-  const visible=Object.keys(names).filter(x=>x!=='account'||isAccountAdmin()).filter(x=>state.data||x==='account').filter(x=>state.data?.role!=='committee'||!['charges','payments','notifications','paymentReports','allocations'].includes(x)).filter(x=>state.data?.role==='admin'||!['audit','providers','expenses','directory'].includes(x));
+  const visible=Object.keys(names).filter(x=>x!=='account'||isAccountAdmin()).filter(x=>state.data||x==='account'||x==='security').filter(x=>state.data?.role!=='committee'||!['charges','payments','notifications','paymentReports','allocations'].includes(x)).filter(x=>state.data?.role==='admin'||!['audit','providers','expenses','directory'].includes(x));
   const d=state.data;
-  app.innerHTML=`<div class="app-shell live-app"><aside class="sidebar ${state.menuOpen?'sidebar--open':''}"><div class="brand"><div class="brand-mark">DC</div><div><strong>Digi<span>Condominio</span></strong><small>ADMINISTRACIÓN PRIVADA</small></div></div><p class="nav-label">MI COMUNIDAD</p><nav class="nav-list">${visible.map(p=>`<button data-page="${p}" class="nav-item ${p===state.page?'active':''}" ${p===state.page?'aria-current="page"':''}><span class="live-menu-icon">${icons[p]}</span><span>${names[p]}</span></button>`).join('')}</nav><div class="sidebar-spacer"></div><div class="sidebar-note"><strong>Sesión protegida</strong><p>Rol actual: ${h(d?.role??'')}. El acceso se limita en servidor según comunidad y unidad.</p><span>MVP EN DESARROLLO</span></div><button class="nav-item live-logout" data-logout="1">Salir de la sesión</button></aside>${state.menuOpen?'<button class="mobile-shade" data-close-menu="1" aria-label="Cerrar menú"></button>':''}<div class="main-area"><header class="topbar"><div class="topbar-left"><button data-menu="1" class="mobile-menu" aria-label="Abrir menú">☰</button><strong>${h(communityName())}</strong></div><div class="topbar-right"><span class="header-pill">${state.token==='cookie'?'Piloto privado · Acceso autenticado':'Entorno local · Acceso autenticado'}</span><span class="top-avatar">${h((state.user?.displayName??'DC').slice(0,2).toUpperCase())}</span></div></header><main class="content"><div class="intro-row"><div><div class="eyebrow">ESPACIO DE GESTIÓN</div><h1>${h(heading())}</h1><p>Información persistida localmente y filtrada según los permisos de tu cuenta.</p></div><div class="intro-actions"><select class="live-community-select" id="live-account" aria-label="Cuenta seleccionada" ${state.busy?'disabled':''}>${state.accounts.map(a=>`<option value="${h(a.id)}" ${a.id===state.accountId?'selected':''}>${h(a.name)}</option>`).join('')}</select><select class="live-community-select" id="live-community" aria-label="Comunidad seleccionada" ${state.busy||!state.communities.length?'disabled':''}>${state.communities.map(c=>`<option value="${h(c.id)}" ${c.id===state.selected?'selected':''}>${h(c.name)}</option>`).join('')}</select>${actions()}${canWrite() && ['units','charges','payments','providers','expenses'].includes(state.page)?`<button class="secondary-button" data-export="${state.page}">Exportar CSV</button>`:''}</div></div><div class="live-info">Etapa MVP local · Sin operaciones bancarias ni documentos adjuntos · No apto para producción</div>${state.error?`<p class="live-error" role="alert">${h(state.error)}</p>`:''}${state.notice?`<p class="live-info" role="status">${h(state.notice)}</p>`:''}${!['dashboard','account'].includes(state.page)?`<div class="live-filter"><input id="live-search" aria-label="Buscar" value="${h(state.query)}" placeholder="Buscar en ${h(heading().toLowerCase())}"></div>`:''}<div class="live-view">${state.loading?info('Cargando contexto…'):state.page==='account'?renderAccount():d?screenContent(d):info('No tienes condominios asignados en esta cuenta.')}</div><footer class="footer">Digi-Condominio · MVP privado de desarrollo · ${state.token==='cookie'?'Sesión segura en este navegador':'Sesión temporal en este navegador'}</footer></main></div>${modalHtml()}</div>`;
+  app.innerHTML=`<div class="app-shell live-app"><aside class="sidebar ${state.menuOpen?'sidebar--open':''}"><div class="brand"><div class="brand-mark">DC</div><div><strong>Digi<span>Condominio</span></strong><small>ADMINISTRACIÓN PRIVADA</small></div></div><p class="nav-label">MI COMUNIDAD</p><nav class="nav-list">${visible.map(p=>`<button data-page="${p}" class="nav-item ${p===state.page?'active':''}" ${p===state.page?'aria-current="page"':''}><span class="live-menu-icon">${icons[p]}</span><span>${names[p]}</span></button>`).join('')}</nav><div class="sidebar-spacer"></div><div class="sidebar-note"><strong>Sesión protegida</strong><p>Rol actual: ${h(d?.role??'')}. El acceso se limita en servidor según comunidad y unidad.</p><span>MVP EN DESARROLLO</span></div><button class="nav-item live-logout" data-logout="1">Salir de la sesión</button></aside>${state.menuOpen?'<button class="mobile-shade" data-close-menu="1" aria-label="Cerrar menú"></button>':''}<div class="main-area"><header class="topbar"><div class="topbar-left"><button data-menu="1" class="mobile-menu" aria-label="Abrir menú">☰</button><strong>${h(communityName())}</strong></div><div class="topbar-right"><span class="header-pill">${state.token==='cookie'?'Piloto privado · Acceso autenticado':'Entorno local · Acceso autenticado'}</span><span class="top-avatar">${h((state.user?.displayName??'DC').slice(0,2).toUpperCase())}</span></div></header><main class="content"><div class="intro-row"><div><div class="eyebrow">ESPACIO DE GESTIÓN</div><h1>${h(heading())}</h1><p>Información persistida localmente y filtrada según los permisos de tu cuenta.</p></div><div class="intro-actions"><select class="live-community-select" id="live-account" aria-label="Cuenta seleccionada" ${state.busy?'disabled':''}>${state.accounts.map(a=>`<option value="${h(a.id)}" ${a.id===state.accountId?'selected':''}>${h(a.name)}</option>`).join('')}</select><select class="live-community-select" id="live-community" aria-label="Comunidad seleccionada" ${state.busy||!state.communities.length?'disabled':''}>${state.communities.map(c=>`<option value="${h(c.id)}" ${c.id===state.selected?'selected':''}>${h(c.name)}</option>`).join('')}</select>${actions()}${canWrite() && ['units','charges','payments','providers','expenses'].includes(state.page)?`<button class="secondary-button" data-export="${state.page}">Exportar CSV</button>`:''}</div></div><div class="live-info">Etapa MVP local · Sin operaciones bancarias ni documentos adjuntos · No apto para producción</div>${state.error?`<p class="live-error" role="alert">${h(state.error)}</p>`:''}${state.notice?`<p class="live-info" role="status">${h(state.notice)}</p>`:''}${state.mfa?.required?'<p class="live-error" role="alert">Tu rol de administración exige la verificación en dos pasos. Actívala en Seguridad para poder hacer cambios.</p>':''}${!['dashboard','account','security'].includes(state.page)?`<div class="live-filter"><input id="live-search" aria-label="Buscar" value="${h(state.query)}" placeholder="Buscar en ${h(heading().toLowerCase())}"></div>`:''}<div class="live-view">${state.loading?info('Cargando contexto…'):state.page==='account'?renderAccount():state.page==='security'?renderSecurity():d?screenContent(d):info('No tienes condominios asignados en esta cuenta.')}</div><footer class="footer">Digi-Condominio · MVP privado de desarrollo · ${state.token==='cookie'?'Sesión segura en este navegador':'Sesión temporal en este navegador'}</footer></main></div>${modalHtml()}</div>`;
   if(state.query){const inp=document.getElementById('live-search');if(inp && document.activeElement!==inp)inp.setSelectionRange(state.query.length,state.query.length);}
 }
 async function refresh(){
@@ -345,13 +366,28 @@ async function login(form){
   state.busy=true;state.error='';render();
   try{
     const login=await request('/api/login','POST',credentials);
-    state.token=login.token??'cookie';state.csrf=login.csrfToken??null;state.user=login.user;clearContext();state.identityLogin=false;
-    const result=await request('/api/accounts');state.accounts=result.accounts;
-    state.accountId=state.accounts[0]?.id??null;state.selected=null;
-    if(!state.accountId)throw new Error('Tu cuenta no tiene clientes asignados');
-    await refresh();
+    if(login.mfaRequired){state.mfaChallenge=login.challenge;return;}
+    await startSession(login);
   }catch(e){if(e instanceof ContextChanged)return;state.token=null;state.error=e.message;}
   finally{state.busy=false;render();}
+}
+async function loginMfa(form){
+  const code=String(new FormData(form).get('code')??'').trim();
+  state.busy=true;state.error='';render();
+  try{
+    const login=await request('/api/login/mfa','POST',{challenge:state.mfaChallenge,code});
+    state.mfaChallenge=null;
+    await startSession(login);
+  }catch(e){if(e instanceof ContextChanged)return;state.token=null;state.error=e.message;if(/vencida/.test(e.message))state.mfaChallenge=null;}
+  finally{state.busy=false;render();}
+}
+async function startSession(login){
+  state.token=login.token??'cookie';state.csrf=login.csrfToken??null;state.user=login.user;clearContext();state.identityLogin=false;
+  state.mfa=(await request('/api/session')).mfa??null;
+  const result=await request('/api/accounts');state.accounts=result.accounts;
+  state.accountId=state.accounts[0]?.id??null;state.selected=null;
+  if(!state.accountId)throw new Error('Tu cuenta no tiene clientes asignados');
+  await refresh();
 }
 function amountMinor(value){
   if(typeof value!=='string'|| !/^(?:0|[1-9]\d{0,8})(?:[.,]\d{1,2})?$/.test(value.trim()))throw Error('El importe debe ser positivo y tener máximo dos decimales');
@@ -452,7 +488,7 @@ app.addEventListener('submit',async event=>{
       await request(path,'POST',flow.type==='request'?{email:input.email}:{token:flow.token,name:input.name,password:input.password});
       if(flow.type==='request')state.notice='Si la cuenta existe, recibirás instrucciones por correo.';
       else if(flow.type==='reset'){
-        clearContext();state.token=null;state.csrf=null;state.user=null;state.accounts=[];state.accountId=null;state.communities=[];state.selected=null;state.identityFlow=null;state.identityLogin=false;state.notice='Contraseña actualizada. Inicia sesión nuevamente.';
+        clearContext();state.token=null;state.csrf=null;state.user=null;state.mfa=null;state.mfaChallenge=null;state.accounts=[];state.accountId=null;state.communities=[];state.selected=null;state.identityFlow=null;state.identityLogin=false;state.notice='Contraseña actualizada. Inicia sesión nuevamente.';
       }else{
         state.identityFlow=null;state.identityLogin=false;
         if(state.token)await refresh();
@@ -482,8 +518,23 @@ app.addEventListener('submit',async event=>{
     finally{state.busy=false;render();}
     return;
   }
-  if(event.target.id!=='login-form'&&(state.loading||state.busy)){event.preventDefault();return;}
+  if(!['login-form','mfa-login-form'].includes(event.target.id)&&(state.loading||state.busy)){event.preventDefault();return;}
   if(event.target.id==='login-form'){event.preventDefault();await login(event.target);return;}
+  if(event.target.id==='mfa-login-form'){event.preventDefault();if(!state.busy)await loginMfa(event.target);return;}
+  const mfaForm={'mfa-setup-form':'/api/mfa/setup','mfa-enable-form':'/api/mfa/enable','mfa-disable-form':'/api/mfa/disable','mfa-recovery-form':'/api/mfa/recovery-codes'}[event.target.id];
+  if(mfaForm){
+    event.preventDefault();
+    const input=Object.fromEntries(new FormData(event.target));
+    state.busy=true;state.error='';state.notice='';render();
+    try{
+      const result=await request(mfaForm,'POST',input);
+      if(event.target.id==='mfa-setup-form')state.mfaSetup=result;
+      else{state.mfaSetup=null;state.recoveryCodes=result.recoveryCodes??null;state.notice=event.target.id==='mfa-disable-form'?'Verificación en dos pasos desactivada. Se cerraron tus otras sesiones.':event.target.id==='mfa-enable-form'?'Verificación en dos pasos activada. Se cerraron tus otras sesiones.':'Códigos de recuperación renovados.';}
+      state.mfa=(await request('/api/session')).mfa??null;
+    }catch(e){if(e instanceof ContextChanged)return;state.error=e.message;}
+    finally{state.busy=false;render();}
+    return;
+  }
   if(event.target.id==='create-form' && event.target.dataset.type==='owner-assignment'){
     event.preventDefault();if(state.busy)return;
     const ownerUserId=String(new FormData(event.target).get('ownerUserId')??'');
@@ -513,12 +564,21 @@ app.addEventListener('click',async event=>{
   if(event.target.closest('[data-identity-back]')){state.identityFlow=null;state.identityLogin=false;state.error='';state.notice='';render();return;}
   if(event.target.closest('[data-identity-login]')){state.identityLogin=true;state.error='';render();return;}
   if(event.target.closest('[data-logout]')){
-    const token=state.token,csrf=state.csrf;clearContext();state.token=null;state.csrf=null;state.user=null;state.accounts=[];state.accountId=null;state.communities=[];state.selected=null;state.busy=false;state.loading=false;render();
+    const token=state.token,csrf=state.csrf;clearContext();state.token=null;state.csrf=null;state.user=null;state.mfa=null;state.mfaChallenge=null;state.accounts=[];state.accountId=null;state.communities=[];state.selected=null;state.busy=false;state.loading=false;render();
     void fetch('/api/logout',{method:'POST',headers:{...(token&&token!=='cookie'?{Authorization:`Bearer ${token}`} : {}),...(csrf?{'X-CSRF-Token':csrf}:{})},credentials:'same-origin'}).catch(()=>{});return;
   }
+  if(event.target.closest('[data-mfa-cancel]')){state.mfaChallenge=null;state.error='';render();return;}
   if(state.loading||state.busy)return;
+  if(event.target.closest('[data-mfa-codes-done]')){state.recoveryCodes=null;render();return;}
+  if(event.target.closest('[data-revoke-sessions]')){
+    state.busy=true;state.error='';render();
+    try{const {revoked}=await request('/api/sessions/revoke-others','POST');state.notice=revoked?`Se cerraron ${revoked} sesiones.`:'No había otras sesiones abiertas.';}
+    catch(e){if(e instanceof ContextChanged)return;state.error=e.message;}
+    finally{state.busy=false;render();}
+    return;
+  }
   const page=event.target.closest('[data-page]')?.dataset.page;
-  if(page){state.page=page;state.error='';state.query='';state.menuOpen=false;render();if(page==='directory')void loadUnitDirectory();if(page==='allocations')void loadUnitAllocations();return;}
+  if(page){state.page=page;state.error='';state.query='';state.menuOpen=false;render();if(page==='security')void loadSecurity();if(page==='directory')void loadUnitDirectory();if(page==='allocations')void loadUnitAllocations();return;}
   const personEdit=event.target.closest('[data-person-edit]');
   if(personEdit&&canWrite()&&state.page==='directory'){
     state.personTarget=personEdit.dataset.personEdit;state.modal='person-edit';state.error='';render();
@@ -643,7 +703,7 @@ async function restoreSession(){
   try{
     const session=await request('/api/session');
     if(!session.csrfToken)return;
-    state.token='cookie';state.csrf=session.csrfToken;state.user=session.user;clearContext();
+    state.token='cookie';state.csrf=session.csrfToken;state.user=session.user;clearContext();state.mfa=session.mfa??null;
     const result=await request('/api/accounts');state.accounts=result.accounts;state.accountId=result.accounts[0]?.id??null;state.selected=null;
     if(state.accountId)await refresh();else render();
   }catch{/* No existing cookie session: keep the login or incoming-link screen. */}

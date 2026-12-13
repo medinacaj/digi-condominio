@@ -11,7 +11,7 @@ try{
   store=new Store(config.location);
   if(store.countUsers()===0)throw new Error('Inicialice una cuenta privada mediante bootstrap antes de iniciar el servidor alojado');
   const identity=new IdentityService(store,{publicOrigin:config.publicOrigin,sendMail:mail});
-  const server=createApp(store,{hosted:true,publicOrigin:config.publicOrigin,trustProxy:config.trustProxy,identity,subscriptions:new Subscriptions(store)});
+  const server=createApp(store,{hosted:true,publicOrigin:config.publicOrigin,trustProxy:config.trustProxy,requireAdminMfa:config.requireAdminMfa,identity,subscriptions:new Subscriptions(store)});
   server.once('error',error=>{console.error('No se pudo iniciar el servidor:',error.code??'error');store.close();process.exitCode=1;});
   server.listen(config.port,config.host,()=>console.log(`Digi-Condominio: piloto configurado para ${config.publicOrigin}. Correo externo requiere credenciales y dominio verificados.`));
   let closing=false;
